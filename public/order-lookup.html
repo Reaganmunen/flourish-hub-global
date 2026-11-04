@@ -11,12 +11,12 @@
 </head>
 <body>
 <header id="site-header" class="site-header"></header>
-<div class="container-folio" style="padding:4rem 0 6rem; max-width:620px;">
+<div class="container-folio" style="padding:4rem 0 6rem; max-width:680px;">
   <div class="icon-tile"><i class="bi bi-truck"></i></div><h1 style="font-size:2rem;">Track an order</h1>
-  <p class="text-muted-folio">Enter your order number and the email you used at checkout.</p>
+  <p class="text-muted-folio">Enter your order number and the email you used at checkout. Digital purchases show fresh download links here.</p>
   <form id="lookup-form" class="form-folio panel mt-4">
     <div class="mb-3"><label>Order number</label><input class="form-control" id="lk-number" placeholder="ORD-2026-000000" required></div>
-    <div class="mb-3"><label>Email</label><input type="email" class="form-control" id="lk-email" required></div>
+    <div class="mb-3"><label>Email <span class="text-muted-folio fw-normal" id="email-hint"></span></label><input type="email" class="form-control" id="lk-email"></div>
     <button class="btn-folio btn-folio-primary btn-folio-block"><i class="bi bi-search"></i> Find my order</button>
   </form>
   <div id="lookup-result" class="mt-4"></div>
@@ -26,28 +26,65 @@
 <script src="/assets/js/cart.js"></script>
 <script src="/assets/js/main.js"></script>
 <script>
-document.getElementById('lookup-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const number = document.getElementById('lk-number').value.trim();
-  const email = document.getElementById('lk-email').value.trim();
+const FUL_STEPS = [['paid', 'Paid'], ['processing', 'Preparing'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
+function addr(a) {
+  if (!a) return '';
+  return [a.recipientName, a.line1, a.line2, [a.city, a.stateRegion].filter(Boolean).join(', '), a.postalCode, a.country].filter(Boolean).join('\n');
+}
+function timeline(o) {
+  const paid = ['paid', 'fulfilled'].includes(o.status);
+  const f = o.fulfillment_status || (paid ? 'processing' : '');
+  const reached = { paid, processing: paid && ['processing', 'shipped', 'delivered'].includes(f), shipped: ['shipped', 'delivered'].includes(f), delivered: f === 'delivered' };
+  return `<div class="order-timeline">${FUL_STEPS.map(([k, label]) => `<div class="step ${reached[k] ? 'done' : ''}">${label}</div>`).join('')}</div>`;
+}
+
+async function lookup(number, email) {
   const result = document.getElementById('lookup-result');
   result.innerHTML = '<div class="empty-state">Looking up your order…</div>';
   try {
-    const { order, items } = await api(`/orders/lookup/${encodeURIComponent(number)}` + qs({ email }), {});
+    const { order, items, downloads, content } = await api(`/orders/lookup/${encodeURIComponent(number)}` + qs({ email }), {});
+    const paid = ['paid', 'fulfilled'].includes(order.status);
     result.innerHTML = `
       <div class="panel">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
           <h3 style="margin:0;">${escapeHtml(order.order_number)}</h3>
           <span class="status-pill status-${order.status}">${order.status}</span>
         </div>
         <p class="text-muted-folio">Placed ${formatDate(order.created_at)} \u00b7 Total ${money(order.total_cents, order.currency)}</p>
+        ${order.refunded_or_disputed ? '<div class="risk-banner">There is an issue with the payment for this order, so downloads are paused. Please contact us.</div>' : ''}
+        ${order.status === 'pending' ? '<p class="text-muted-folio">We have not received payment for this order yet. If you have paid, it can take a few minutes to show.</p>' : ''}
+        ${order.has_physical && paid ? timeline(order) : ''}
         <hr class="rule" style="margin:1rem 0;">
-        ${items.map((i) => `<div class="d-flex justify-content-between" style="padding:0.5rem 0;"><span>${escapeHtml(i.title_snapshot)} \u00d7 ${i.quantity}</span><strong>${money(i.line_total_cents)}</strong></div>`).join('')}
-      </div>`;
+        ${items.map((i) => `<div class="d-flex justify-content-between" style="padding:0.5rem 0;"><span>${escapeHtml(i.title_snapshot)} \u00d7 ${i.quantity}</span><strong>${money(i.line_total_cents, order.currency)}</strong></div>`).join('')}
+        ${Number(order.shipping_cents) > 0 ? `<div class="d-flex justify-content-between text-muted-folio" style="padding:0.3rem 0;"><span>Delivery</span><span>${money(order.shipping_cents, order.currency)}</span></div>` : ''}
+      </div>
+      ${downloads.length ? `<div class="panel mt-3"><h4 style="margin-bottom:0.8rem;"><i class="bi bi-cloud-download"></i> Your downloads</h4>
+        ${downloads.map((d) => `<div class="d-flex justify-content-between align-items-center" style="padding:0.5rem 0;"><span>${escapeHtml(d.title)}</span>${d.url ? `<a class="btn-folio btn-folio-primary btn-folio-sm" href="${escapeHtml(d.url)}">Download</a>` : '<span class="text-muted-folio">Please contact us for a new link</span>'}</div>`).join('')}
+        <p class="text-muted-folio" style="font-size:0.8rem; margin:0.6rem 0 0;">Links are personal, expire after a few days and work a limited number of times. Come back to this page any time for a fresh one.</p></div>` : ''}
+      ${content.length ? `<div class="panel mt-3"><h4 style="margin-bottom:0.8rem;"><i class="bi bi-unlock"></i> Members' content</h4>
+        ${content.map((c) => `<div class="d-flex justify-content-between align-items-center" style="padding:0.5rem 0;"><span>${escapeHtml(c.title)}</span><a class="btn-folio btn-folio-outline btn-folio-sm" href="${escapeHtml(c.url)}">${c.type === 'podcast' ? 'Listen' : 'Read'}</a></div>`).join('')}</div>` : ''}
+      ${order.has_physical ? `<div class="panel mt-3"><h4 style="margin-bottom:0.8rem;"><i class="bi bi-box-seam"></i> Delivery</h4>
+        <p style="white-space:pre-line; margin-bottom:0.5rem;">${escapeHtml(addr(order.shipping_address))}</p>
+        ${order.contact_phone ? `<p class="text-muted-folio mb-1">Phone: ${escapeHtml(order.contact_phone)}</p>` : ''}
+        ${order.tracking_number || order.tracking_carrier ? `<p class="mb-0"><strong>Courier:</strong> ${escapeHtml(order.tracking_carrier || '-')} \u00b7 <strong>Tracking:</strong> ${escapeHtml(order.tracking_number || '-')}</p>` : ''}
+        ${order.shipped_at ? `<p class="text-muted-folio mb-0" style="font-size:0.85rem;">Shipped ${formatDate(order.shipped_at)}</p>` : ''}
+        <p class="text-muted-folio" style="font-size:0.8rem; margin:0.6rem 0 0;">Wrong address or phone? <a href="/contact.html">Contact us</a> quickly with your order number.</p></div>` : ''}`;
   } catch (err) {
     result.innerHTML = `<div class="empty-state">${escapeHtml(err.message || 'Order not found.')}</div>`;
   }
+}
+
+const customer = AUTH.getCustomer();
+if (customer) { document.getElementById('lk-email').value = customer.email || ''; document.getElementById('email-hint').textContent = '(optional when you are logged in)'; }
+document.getElementById('lookup-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  lookup(document.getElementById('lk-number').value.trim(), document.getElementById('lk-email').value.trim());
 });
+const pre = new URLSearchParams(location.search).get('order');
+if (pre) {
+  document.getElementById('lk-number').value = pre;
+  if (customer) lookup(pre, customer.email || '');
+}
 </script>
 <script src="/assets/js/motion.js" defer></script>
 </body>

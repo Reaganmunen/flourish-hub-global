@@ -53,12 +53,15 @@ function iconFor(type) {
 }
 
 function tile(m) {
-  const preview = m.file_type === 'image' ? `<img src="${m.file_url}" alt="${escapeHtml(m.alt_text || '')}">` : `<i class="bi ${iconFor(m.file_type)}"></i>`;
+  const isPrivate = m.visibility === 'private';
+  const preview = (m.file_type === 'image' && !isPrivate) ? `<img src="${m.file_url}" alt="${escapeHtml(m.alt_text || '')}">` : `<i class="bi ${iconFor(m.file_type)}"></i>`;
   return `
     <div class="media-tile">
       <button class="del-btn" onclick="removeMedia(${m.id})"><i class="bi bi-x"></i></button>
-      <a href="${m.file_url}" target="_blank" class="thumb">${preview}</a>
-      <div class="meta" title="${escapeHtml(m.original_file_name)}">${escapeHtml(m.original_file_name)}</div>
+      ${isPrivate
+        ? `<a href="#" class="thumb" onclick="openPrivate(${m.id}); return false;" title="Private file: opens a temporary link">${preview}</a>`
+        : `<a href="${m.file_url}" target="_blank" class="thumb">${preview}</a>`}
+      <div class="meta" title="${escapeHtml(m.original_file_name)}">${isPrivate ? '<i class="bi bi-lock-fill"></i> ' : ''}${escapeHtml(m.original_file_name)}</div>
     </div>`;
 }
 
@@ -75,6 +78,11 @@ async function load() {
   } catch (e) { host.innerHTML = '<div class="empty-state">Could not load media.</div>'; }
 }
 
+async function openPrivate(id) {
+  try { const { url } = await api(`/admin/media/${id}/url`, { admin: true }); window.open(url, '_blank', 'noopener'); }
+  catch (e) { toast(e.message || 'Could not open file', false); }
+}
+
 async function removeMedia(id) {
   if (!confirm('Delete this file? Anything referencing it may break.')) return;
   try { await api(`/admin/media/${id}`, { method: 'DELETE', admin: true }); toast('Deleted'); load(); }
@@ -87,9 +95,8 @@ document.getElementById('upload-input').addEventListener('change', async (e) => 
   if (!files.length) return;
   toast(`Uploading ${files.length} file(s)…`);
   for (const file of files) {
-    const fd = new FormData(); fd.append('file', file);
-    try { await api('/admin/media', { method: 'POST', admin: true, isForm: true, body: fd }); }
-    catch (err) { toast(`Could not upload ${file.name}`, false); }
+    try { await uploadMedia(file, 'general', { onProgress: (p) => toast(`Uploading ${file.name}… ${p}%`) }); }
+    catch (err) { toast(`Could not upload ${file.name}: ${err.message}`, false); }
   }
   e.target.value = '';
   toast('Upload complete');

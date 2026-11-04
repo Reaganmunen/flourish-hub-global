@@ -2,6 +2,9 @@
 const slugify = require('slugify');
 const bookModel = require('../models/bookModel');
 const taxonomyModel = require('../models/taxonomyModel');
+const config = require('../utils/config');
+// One store currency for the whole shop (STORE_CURRENCY). Showing the same value that checkout charges.
+const withCurrency = (b) => ({ ...b, currency: config.currency() });
 
 async function create(req, res) {
   const body = req.body;
@@ -13,13 +16,14 @@ async function create(req, res) {
     ...body,
     slug,
     priceCents: Number(body.priceCents),
+    currency: config.currency(),
     createdBy: req.admin.id,
   });
 
   if (body.categoryIds?.length) await taxonomyModel.setCategories('book', book.id, body.categoryIds);
   if (body.tagIds?.length) await taxonomyModel.setTags('book', book.id, body.tagIds);
 
-  res.status(201).json({ book });
+  res.status(201).json({ book: withCurrency(book) });
 }
 
 async function update(req, res) {
@@ -47,7 +51,7 @@ async function getById(req, res) {
     taxonomyModel.getCategoriesFor('book', book.id),
     taxonomyModel.getTagsFor('book', book.id),
   ]);
-  res.json({ book, categories, tags });
+  res.json({ book: withCurrency(book), categories, tags });
 }
 
 /** Public storefront detail - strips the internal file reference. */
@@ -59,7 +63,7 @@ async function getPublicBySlug(req, res) {
     taxonomyModel.getCategoriesFor('book', book.id),
     taxonomyModel.getTagsFor('book', book.id),
   ]);
-  res.json({ book: publicBook, categories, tags });
+  res.json({ book: withCurrency(publicBook), categories, tags });
 }
 
 async function list(req, res) {
@@ -69,7 +73,7 @@ async function list(req, res) {
     page: Number(page) || 1,
     pageSize: Number(pageSize) || 20,
   });
-  res.json({ books });
+  res.json({ books: books.map(withCurrency) });
 }
 
 async function listPublic(req, res) {
@@ -81,7 +85,7 @@ async function listPublic(req, res) {
   });
   // The public listing used to include digital_file_id, which the detail
   // route deliberately strips. Keep both consistent.
-  const books = rows.map(({ digital_file_id, ...publicBook }) => publicBook);
+  const books = rows.map(({ digital_file_id, ...publicBook }) => withCurrency(publicBook));
   res.json({ books });
 }
 

@@ -1,110 +1,100 @@
 // src/controllers/paymentController.js
-// This is the ONLY place an order is ever marked 'paid'. The success_url
-// redirect the customer's browser hits is just UX (a "thank you" page) -
-// it must never itself grant access or mark anything paid, because it's
-// fully client-controlled and trivially replayable. Fulfillment only
-// happens here, after Stripe's signature is verified.
-const { stripe } = require('../utils/stripe');
+// Webhooks from the payment provider. Signature-verified, amount-checked, idempotent.
+// The browser redirect (thank-you page) never marks anything paid by itself; it only
+// asks /api/orders/confirm, which re-verifies with the provider server-to-server.
+const paystack = require('../utils/paystack');
 const orderModel = require('../models/orderModel');
-const paymentModel = require('../models/paymentModel');
-const bookModel = require('../models/bookModel');
-const contentAccessModel = require('../models/contentAccessModel');
-const downloadTokenModel = require('../models/downloadTokenModel');
+const { markOrderPaid, handleReversal } = require('../services/orderFulfillment');
 
-async function handleWebhook(req, res) {
-  const sig = req.headers['stripe-signature'];
+// ---------------------------- Paystack ---------------------------------------
+async function handlePaystackWebhook(req, res) {
+  const signature = req.headers['x-paystack-signature'];
+  if (!paystack.verifyWebhookSignature(req.body, signature)) {
+    console.error('Paystack webhook: bad signature');
+    return res.status(400).send('Invalid signature');
+  }
+  let event;
+  try { event = JSON.parse(req.body.toString('utf8')); } catch (_) { return res.status(400).send('Bad payload'); }
+
+  try {
+    const data = event.data || {};
+    if (event.event === 'charge.success') {
+      const order = await orderModel.findByPaymentReference(data.reference);
+      if (order) {
+        await markOrderPaid(order, {
+          provider: 'paystack', reference: data.reference,
+          amountCents: data.amount, currency: data.currency,
+          methodType: data.channel, raw: { id: data.id, channel: data.channel, status: data.status, paid_at: data.paid_at },
+        });
+      } else console.error('Paystack webhook: no order for reference', data.reference);
+    } else if (event.event === 'charge.dispute.create' || event.event === 'refund.processed') {
+      const ref = data.transaction?.reference || data.transaction_reference || data.reference;
+      const order = ref ? await orderModel.findByPaymentReference(ref) : null;
+      if (order) {
+        const kind = event.event === 'refund.processed' ? 'refunded' : 'disputed';
+        await handleReversal(order, kind, `Paystack reported ${event.event} for reference ${ref}.`);
+      }
+    }
+    res.json({ received: true });
+  } catch (err) {
+    console.error('Paystack webhook error:', err);
+    res.status(500).json({ error: 'Webhook handler failed' }); // Paystack retries on non-200
+  }
+}
+
+// ---------------------------- Stripe (optional) -------------------------------
+async function handleStripeWebhook(req, res) {
+  const { getStripe } = require('../utils/stripe');
+  const stripe = getStripe();
   let event;
   try {
-    // req.body must be the raw Buffer here - see routes/webhookRoutes.js,
-    // which mounts this with express.raw() instead of express.json().
-    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+    event = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET);
   } catch (err) {
-    console.error('Webhook signature verification failed:', err.message);
+    console.error('Stripe webhook signature failed:', err.message);
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
-
   try {
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        await fulfillOrder(event.data.object);
+        await fulfillStripeSession(event.data.object);
         break;
-      case 'checkout.session.expired':
-        await expireOrder(event.data.object);
+      case 'checkout.session.expired': {
+        const order = await orderModel.findByStripeSessionId(event.data.object.id);
+        if (order && order.status === 'pending') await orderModel.updateStatus(order.id, 'cancelled');
         break;
-      default:
-        // Unhandled event types are fine to ignore - we only act on
-        // the ones that change order state.
+      }
+      case 'charge.dispute.created': {
+        const pi = event.data.object.payment_intent;
+        const order = pi ? await orderModel.findByPaymentIntentId(pi) : null;
+        if (order) await handleReversal(order, 'disputed', 'Stripe reported a chargeback/dispute.');
         break;
+      }
+      case 'charge.refunded': {
+        const pi = event.data.object.payment_intent;
+        const order = pi ? await orderModel.findByPaymentIntentId(pi) : null;
+        if (order) await handleReversal(order, 'refunded', 'Stripe reported a refund.');
+        break;
+      }
+      default: break;
     }
     res.json({ received: true });
   } catch (err) {
-    console.error('Error handling webhook event:', err);
-    // Return 500 so Stripe retries - fulfillment failures shouldn't be silently dropped.
+    console.error('Stripe webhook error:', err);
     res.status(500).json({ error: 'Webhook handler failed' });
   }
 }
 
-async function fulfillOrder(session) {
+async function fulfillStripeSession(session) {
   const order = await orderModel.findByStripeSessionId(session.id);
-  if (!order) {
-    console.error(`No order found for Stripe session ${session.id}`);
-    return;
-  }
-  if (order.status === 'paid' || order.status === 'fulfilled') return; // idempotent, Stripe may resend events
-  // Delayed payment methods complete the session before the money arrives.
-  // Wait for the async_payment_succeeded event in that case.
-  if (session.payment_status && session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') return;
-
-  await orderModel.attachStripeSession(order.id, {
-    sessionId: session.id,
-    paymentIntentId: session.payment_intent,
+  if (!order) { console.error(`No order found for Stripe session ${session.id}`); return { ok: false }; }
+  // Delayed methods complete the session before the money arrives: wait for async_payment_succeeded.
+  if (session.payment_status && !['paid', 'no_payment_required'].includes(session.payment_status)) return { ok: false, pending: true };
+  return markOrderPaid(order, {
+    provider: 'stripe', reference: session.id, intentId: session.payment_intent,
+    amountCents: session.amount_total, currency: session.currency,
+    methodType: session.payment_method_types?.[0], raw: { id: session.id, payment_status: session.payment_status },
   });
-  await orderModel.updateStatus(order.id, 'paid');
-
-  await paymentModel.create({
-    orderId: order.id,
-    stripePaymentIntentId: session.payment_intent,
-    amountCents: session.amount_total,
-    currency: session.currency,
-    status: 'succeeded',
-    paymentMethodType: session.payment_method_types?.[0],
-    rawResponse: session,
-  });
-
-  const items = await orderModel.getItems(order.id);
-
-  for (const item of items) {
-    if (item.item_type === 'book') {
-      // A "print + digital" book is both: the buyer gets a download link AND
-      // a physical copy ships. The order item only stores a single is_digital
-      // flag, so look at the book itself to decide what to fulfil.
-      const book = item.book_id ? await bookModel.findById(item.book_id) : null;
-      const grantsDownload = book ? !!book.is_digital : !!item.is_digital;
-      const shipsPhysical = book ? !!book.is_physical : !item.is_digital;
-      if (grantsDownload) await downloadTokenModel.create({ orderItemId: item.id });
-      if (shipsPhysical) await bookModel.decrementStock(item.book_id, item.quantity);
-    } else if (item.item_type === 'post' || item.item_type === 'podcast') {
-      await contentAccessModel.grant({
-        orderItemId: item.id,
-        customerId: order.customer_id,
-        guestEmail: order.guest_email,
-        contentType: item.item_type,
-        postId: item.item_type === 'post' ? item.post_id : null,
-        podcastId: item.item_type === 'podcast' ? item.podcast_id : null,
-      });
-    }
-  }
-
-  // TODO: send confirmation email (nodemailer) with download links /
-  // guest content_access links here. Reagan already has nodemailer
-  // experience from prior projects, so wiring this in should be quick.
 }
 
-async function expireOrder(session) {
-  const order = await orderModel.findByStripeSessionId(session.id);
-  if (!order || order.status !== 'pending') return;
-  await orderModel.updateStatus(order.id, 'cancelled');
-}
-
-module.exports = { handleWebhook };
+module.exports = { handlePaystackWebhook, handleStripeWebhook, fulfillStripeSession };

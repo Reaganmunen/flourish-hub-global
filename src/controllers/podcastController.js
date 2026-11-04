@@ -2,12 +2,46 @@
 const slugify = require('slugify');
 const podcastModel = require('../models/podcastModel');
 const taxonomyModel = require('../models/taxonomyModel');
+const mediaModel = require('../models/mediaModel');
+const storage = require('../utils/storage');
+
+/** Turn a pasted YouTube / Vimeo / Spotify link into its embeddable player URL (or null). */
+function toEmbedUrl(raw) {
+  if (!raw) return null;
+  let u;
+  try { u = new URL(raw); } catch (_) { return null; }
+  if (u.protocol !== 'https:') return null;
+  const host = u.hostname.replace(/^www\./, '').replace(/^m\./, '');
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,20})/) || [])[1];
+    return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+  }
+  if (host === 'youtu.be') { const id = u.pathname.slice(1).split('/')[0]; return id ? `https://www.youtube-nocookie.com/embed/${id}` : null; }
+  if (host === 'vimeo.com') { const id = (u.pathname.match(/\/(\d{5,12})/) || [])[1]; return id ? `https://player.vimeo.com/video/${id}` : null; }
+  if (host === 'open.spotify.com') {
+    const m = u.pathname.match(/\/(episode|show)\/([A-Za-z0-9]+)/);
+    return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null;
+  }
+  return null;
+}
+
+/** Validates body.externalUrl in place. Returns an error string or null. */
+function checkExternal(body, isPremium) {
+  if (body.externalUrl === undefined) return null;
+  body.externalUrl = String(body.externalUrl || '').trim() || null;
+  if (!body.externalUrl) return null;
+  if (isPremium) return 'Members-only episodes must use an uploaded file. A YouTube/Vimeo/Spotify link can be opened by anyone.';
+  if (!toEmbedUrl(body.externalUrl)) return 'Please paste a YouTube, Vimeo or Spotify episode link (https://...)';
+  return null;
+}
 
 async function create(req, res) {
   const body = req.body;
   const slug = slugify(body.slug || body.title || '', { lower: true, strict: true });
   if (!slug) return res.status(400).json({ error: 'A title is required' });
   if (body.status === 'published' && !body.publishedAt) body.publishedAt = new Date();
+  const extErr = checkExternal(body, !!body.isPremium);
+  if (extErr) return res.status(400).json({ error: extErr });
 
   const podcast = await podcastModel.create({ ...body, slug, uploadedBy: req.admin.id });
 
@@ -20,8 +54,12 @@ async function create(req, res) {
 async function update(req, res) {
   const body = req.body;
   if (body.slug) body.slug = slugify(body.slug, { lower: true, strict: true });
+  const current = await podcastModel.findById(req.params.id);
+  if (!current) return res.status(404).json({ error: 'Podcast not found' });
+  const extErr = checkExternal(body, body.isPremium !== undefined ? !!body.isPremium : current.is_premium);
+  if (extErr) return res.status(400).json({ error: extErr });
   if (body.status === 'published' && !body.publishedAt) {
-    const existing = await podcastModel.findById(req.params.id);
+    const existing = current;
     if (existing && !existing.published_at) body.publishedAt = new Date();
   }
 
@@ -59,6 +97,14 @@ async function loadPodcastBySlug(req, res, next) {
  * playable URL even while media_id correctly pointed at the preview -
  * the frontend would only need to read the wrong field to bypass the gate.
  */
+async function playbackUrl(mediaId) {
+  if (!mediaId) return null;
+  const media = await mediaModel.findById(mediaId);
+  // Public files return their normal URL; private files get a signed URL valid for 6 hours
+  // (long enough for a full listening session, including seeking).
+  return media ? storage.accessUrl(media, { expiresIn: 6 * 3600 }) : null;
+}
+
 async function getPublicBySlug(req, res) {
   const podcast = req.item;
   const [categories, tags] = await Promise.all([
@@ -69,15 +115,20 @@ async function getPublicBySlug(req, res) {
   const payload = { ...podcast };
   if (podcast.is_premium && !req.hasFullAccess) {
     payload.media_id = podcast.preview_media_id;
-    payload.media_url = podcast.preview_media_url;
+    payload.media_url = await playbackUrl(podcast.preview_media_id);
     payload.transcript = null;
     payload.locked = true;
+    payload.embed_url = null;
   } else {
+    payload.media_url = await playbackUrl(podcast.media_id);
+    payload.embed_url = toEmbedUrl(podcast.external_url);
     payload.locked = false;
   }
   delete payload.preview_media_id;
   delete payload.preview_media_url;
+  delete payload.external_url;
 
+  res.set('Cache-Control', 'no-store');
   res.json({ podcast: payload, categories, tags });
 }
 

@@ -812,3 +812,22 @@ body:has(#login-form)::before, body:has(#reg-form)::before, body:has(#lookup-for
 .status-new { background: var(--crimson-wash); color: var(--crimson); }
 .status-read { background: var(--blue-wash); color: var(--blue); }
 .status-replied { background: #e7f6ec; color: #1c7a3d; }
+
+
+/* ---- fulfilment / payment-risk pills + order UI ---- */
+.status-processing { background: var(--blue-wash); color: var(--blue); }
+.status-shipped { background: #fff4de; color: #9a6200; }
+.status-delivered { background: #e7f6ec; color: #1c7a3d; }
+.status-disputed, .status-refunded, .status-amount_mismatch { background: var(--crimson-wash); color: var(--crimson); }
+.kind-chip { font-size: 0.7rem; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--surface-2); color: var(--gray); margin-right: 4px; display: inline-block; }
+.stat-card .sub { font-size: 0.78rem; color: var(--gray); margin-top: 2px; }
+.order-timeline { display: flex; gap: 0; margin: 1.2rem 0; }
+.order-timeline .step { flex: 1; text-align: center; font-size: 0.8rem; color: var(--gray); position: relative; padding-top: 22px; }
+.order-timeline .step::before { content: ''; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--border-2); z-index: 1; }
+.order-timeline .step::after { content: ''; position: absolute; top: 11px; left: -50%; width: 100%; height: 2px; background: var(--border-2); }
+.order-timeline .step:first-child::after { display: none; }
+.order-timeline .step.done { color: var(--ink); font-weight: 600; }
+.order-timeline .step.done::before, .order-timeline .step.done::after { background: #1c7a3d; }
+.risk-banner { background: var(--crimson-wash); color: var(--crimson); border: 1px solid var(--crimson); padding: 0.7rem 1rem; border-radius: 3px; font-size: 0.88rem; margin-bottom: 1rem; }
+.addr-card { border: 1px solid var(--border); padding: 0.9rem 1rem; border-radius: 3px; font-size: 0.9rem; white-space: pre-line; }
+@media print { .admin-sidebar, #admin-sidebar, .admin-topbar, .no-print, .modal-header, .modal-footer { display: none !important; } }

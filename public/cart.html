@@ -22,15 +22,15 @@
     <div class="col-lg-5">
       <div class="panel">
         <h3 style="margin-bottom:1.2rem;">Order summary</h3>
-        <div class="d-flex justify-content-between mb-2"><span class="text-muted-folio">Subtotal</span><strong id="sum-subtotal">$0.00</strong></div>
-        <div id="shipping-row" style="display:none;"><div class="d-flex justify-content-between mb-2"><span class="text-muted-folio">Shipping</span><span class="text-muted-folio" style="font-size:0.88rem;">Confirmed at payment</span></div></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted-folio">Subtotal</span><strong id="sum-subtotal">0.00</strong></div>
+        <div id="shipping-row" style="display:none;"><div class="d-flex justify-content-between mb-2"><span class="text-muted-folio">Delivery</span><span id="sum-shipping" class="text-muted-folio">-</span></div></div>
         <hr class="rule" style="margin:1rem 0;">
-        <div class="d-flex justify-content-between mb-4"><span>Total</span><strong id="sum-total" style="font-size:1.2rem;">$0.00</strong></div>
+        <div class="d-flex justify-content-between mb-4"><span>Total</span><strong id="sum-total" style="font-size:1.2rem;">0.00</strong></div>
 
         <form id="checkout-form" class="form-folio">
           <div id="guest-fields">
             <div class="mb-3">
-              <label>Email</label>
+              <label>Email <span class="text-muted-folio fw-normal" style="font-size:0.78rem;">(your receipt and download links are sent here)</span></label>
               <input type="email" class="form-control" id="ck-email" autocomplete="email" required>
             </div>
             <div class="mb-3">
@@ -38,22 +38,35 @@
               <input type="text" class="form-control" id="ck-name" autocomplete="name" required>
             </div>
           </div>
+
           <div id="shipping-fields" style="display:none;">
             <hr class="rule" style="margin:1.2rem 0;">
-            <p class="fw-semibold" style="font-size:0.9rem;">Shipping address <span class="text-muted-folio fw-normal">(a physical book is in your bag)</span></p>
-            <div class="mb-3"><label>Address line 1</label><input type="text" class="form-control" id="sh-line1" disabled></div>
-            <div class="mb-3"><label>Address line 2</label><input type="text" class="form-control" id="sh-line2"></div>
-            <div class="row">
-              <div class="col-6 mb-3"><label>City</label><input type="text" class="form-control" id="sh-city" disabled></div>
-              <div class="col-6 mb-3"><label>State / region</label><input type="text" class="form-control" id="sh-state"></div>
+            <p class="fw-semibold" style="font-size:0.9rem;">Delivery details <span class="text-muted-folio fw-normal">(a physical book is in your bag)</span></p>
+            <div id="saved-addr-wrap" class="mb-3" style="display:none;">
+              <label>Use a saved address</label>
+              <select class="form-select" id="saved-addr"><option value="">Enter a new address</option></select>
             </div>
             <div class="row">
-              <div class="col-6 mb-3"><label>Postal code</label><input type="text" class="form-control" id="sh-postal"></div>
-              <div class="col-6 mb-3"><label>Country</label><input type="text" class="form-control" id="sh-country" placeholder="Country" disabled></div>
+              <div class="col-md-6 mb-3"><label>Recipient name</label><input type="text" class="form-control" id="sh-name" autocomplete="name" disabled></div>
+              <div class="col-md-6 mb-3"><label>Phone (courier will call)</label><input type="tel" class="form-control" id="sh-phone" autocomplete="tel" placeholder="+254 7XX XXX XXX" disabled></div>
             </div>
+            <div class="mb-3"><label>Address / street / estate</label><input type="text" class="form-control" id="sh-line1" autocomplete="address-line1" disabled></div>
+            <div class="mb-3"><label>Building, landmark or pick-up point <span class="text-muted-folio fw-normal">(optional)</span></label><input type="text" class="form-control" id="sh-line2" autocomplete="address-line2"></div>
+            <div class="row">
+              <div class="col-6 mb-3"><label>City / town</label><input type="text" class="form-control" id="sh-city" autocomplete="address-level2" disabled></div>
+              <div class="col-6 mb-3"><label>County / state</label><input type="text" class="form-control" id="sh-state" autocomplete="address-level1"></div>
+            </div>
+            <div class="row">
+              <div class="col-6 mb-3"><label>Postal code</label><input type="text" class="form-control" id="sh-postal" autocomplete="postal-code"></div>
+              <div class="col-6 mb-3"><label>Country</label><input type="text" class="form-control" id="sh-country" autocomplete="country-name" value="Kenya" disabled></div>
+            </div>
+            <div class="mb-3"><label>Delivery instructions <span class="text-muted-folio fw-normal">(optional)</span></label><textarea class="form-control" id="sh-notes" rows="2" maxlength="500" placeholder="e.g. leave with the receptionist"></textarea></div>
+            <div class="mb-3 form-check" id="save-addr-wrap" style="display:none;"><input type="checkbox" class="form-check-input" id="save-addr"><label class="form-check-label" for="save-addr" style="font-size:0.85rem;">Save this address to my account</label></div>
           </div>
+
+          <div id="turnstile-box" class="mb-3"></div>
           <button class="btn-folio btn-folio-crimson btn-folio-block mt-2" id="checkout-btn" type="submit">Proceed to payment</button>
-          <p class="text-muted-folio" style="font-size:0.8rem; margin-top:0.8rem;">You'll be redirected to our secure Stripe checkout to pay.</p>
+          <p class="text-muted-folio" id="pay-note" style="font-size:0.8rem; margin-top:0.8rem;"><i class="bi bi-shield-lock"></i> You will pay on our payment partner&rsquo;s secure page. We never see or store your card or M-Pesa details.</p>
         </form>
       </div>
     </div>
@@ -69,6 +82,15 @@
 <script src="/assets/js/main.js"></script>
 <script>
 const PLACEHOLDER_COVER = 'https://placehold.co/200x300/f0f0f3/6b6f76?text=FlourishHub';
+let turnstileToken = null;
+let savedAddresses = [];
+
+function shippingCents() {
+  const cfg = STORE.config && STORE.config.shipping;
+  if (!cfg) return 0;
+  const country = (document.getElementById('sh-country').value || '').trim().toLowerCase();
+  return country === String(cfg.domesticCountry).toLowerCase() ? cfg.domesticCents : cfg.internationalCents;
+}
 
 function renderCart() {
   const items = getCart();
@@ -81,7 +103,7 @@ function renderCart() {
         <img src="${escapeHtml(it.image || PLACEHOLDER_COVER)}" alt="" style="width:64px; height:96px; object-fit:cover; border:1px solid var(--border);">
         <div class="flex-grow-1">
           <h4 style="margin-bottom:0.2rem;">${escapeHtml(it.title)}</h4>
-          <div class="text-muted-folio" style="font-size:0.85rem; text-transform:capitalize;">${it.itemType}</div>
+          <div class="text-muted-folio" style="font-size:0.85rem; text-transform:capitalize;">${it.itemType}${it.itemType === 'book' ? (it.needsShipping ? ' &middot; ships to you' : ' &middot; instant download') : ' &middot; instant access'}</div>
         </div>
         ${it.itemType === 'book' ? `
           <input type="number" min="1" max="99" value="${it.quantity}" class="form-control" aria-label="Quantity" style="width:70px; border-radius:3px; border:1px solid var(--border-2);"
@@ -95,30 +117,83 @@ function renderCart() {
   const subtotal = cartSubtotalCents();
   const hasPhysicalBook = items.some((i) => i.itemType === 'book' && i.needsShipping);
   setShippingVisible(hasPhysicalBook);
+  const ship = hasPhysicalBook ? shippingCents() : 0;
   document.getElementById('sum-subtotal').textContent = money(subtotal);
-  document.getElementById('sum-total').textContent = money(subtotal);
+  document.getElementById('sum-shipping').textContent = ship > 0 ? money(ship) : 'Free';
+  document.getElementById('sum-total').textContent = money(subtotal + ship);
   document.getElementById('checkout-btn').disabled = items.length === 0;
 
-  // Guest fields are only required (and only validated) for guests. A hidden
-  // required field would otherwise block the whole form for logged-in customers.
   const customer = AUTH.getCustomer();
   document.getElementById('guest-fields').style.display = customer ? 'none' : 'block';
   document.getElementById('ck-email').disabled = !!customer;
   document.getElementById('ck-name').disabled = !!customer;
+  document.getElementById('save-addr-wrap').style.display = customer && hasPhysicalBook ? 'block' : 'none';
 }
 
-// Shows or hides the delivery address block. Its key fields are only required
-// (and only validated) while it is visible.
 function setShippingVisible(visible) {
   document.getElementById('shipping-fields').style.display = visible ? 'block' : 'none';
   document.getElementById('shipping-row').style.display = visible ? 'block' : 'none';
-  ['sh-line1', 'sh-city', 'sh-country'].forEach((id) => {
+  ['sh-name', 'sh-phone', 'sh-line1', 'sh-city', 'sh-country'].forEach((id) => {
     const el = document.getElementById(id);
     el.disabled = !visible;
     el.required = visible;
   });
 }
-renderCart();
+
+function fillAddress(a) {
+  document.getElementById('sh-name').value = a.recipient_name || '';
+  document.getElementById('sh-phone').value = a.phone || '';
+  document.getElementById('sh-line1').value = a.line1 || '';
+  document.getElementById('sh-line2').value = a.line2 || '';
+  document.getElementById('sh-city').value = a.city || '';
+  document.getElementById('sh-state').value = a.state_region || '';
+  document.getElementById('sh-postal').value = a.postal_code || '';
+  document.getElementById('sh-country').value = a.country || 'Kenya';
+}
+
+async function setup() {
+  const cfg = await CONFIG_READY;
+  renderCart();
+  if (cfg.paymentProvider === 'paystack') {
+    document.getElementById('pay-note').innerHTML = '<i class="bi bi-shield-lock"></i> Pay with M-Pesa or card on Paystack&rsquo;s secure page. We never see or store your card or M-Pesa details.';
+  }
+  // Cloudflare Turnstile bot check (only when a site key is configured).
+  if (cfg.turnstileSiteKey) {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => window.turnstile.render('#turnstile-box', { sitekey: cfg.turnstileSiteKey, callback: (t) => { turnstileToken = t; } });
+    document.head.appendChild(s);
+  }
+  // Logged-in customers: prefill from the address book / profile.
+  const customer = AUTH.getCustomer();
+  if (customer) {
+    try {
+      const { addresses } = await api('/customers/addresses');
+      savedAddresses = addresses;
+      if (addresses.length) {
+        const sel = document.getElementById('saved-addr');
+        addresses.forEach((a) => {
+          const o = document.createElement('option');
+          o.value = a.id; o.textContent = `${a.label || 'Address'}: ${a.line1}, ${a.city}`;
+          sel.appendChild(o);
+        });
+        document.getElementById('saved-addr-wrap').style.display = 'block';
+        const def = addresses.find((a) => a.is_default) || addresses[0];
+        sel.value = def.id; fillAddress(def); renderCart();
+        sel.addEventListener('change', () => {
+          const a = savedAddresses.find((x) => String(x.id) === sel.value);
+          if (a) fillAddress(a);
+          renderCart();
+        });
+      } else {
+        document.getElementById('sh-name').value = customer.fullName || '';
+      }
+    } catch (_) {}
+  }
+}
+document.getElementById('sh-country').addEventListener('input', renderCart);
+setup();
 
 document.getElementById('checkout-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -128,33 +203,36 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
   const btn = document.getElementById('checkout-btn');
   btn.disabled = true; btn.textContent = 'Redirecting to payment…';
 
-  const payload = {
-    items: items.map((i) => ({ itemType: i.itemType, id: i.id, quantity: i.quantity })),
-  };
+  const payload = { items: items.map((i) => ({ itemType: i.itemType, id: i.id, quantity: i.quantity })), turnstileToken };
   if (!customer) {
     payload.guestEmail = document.getElementById('ck-email').value;
     payload.guestFullName = document.getElementById('ck-name').value;
   }
-  const line1 = document.getElementById('sh-line1').value;
-  if (line1 && !document.getElementById('sh-line1').disabled) {
+  const line1 = document.getElementById('sh-line1');
+  if (line1.value && !line1.disabled) {
     payload.shippingAddress = {
-      line1, line2: document.getElementById('sh-line2').value,
+      recipientName: document.getElementById('sh-name').value,
+      line1: line1.value, line2: document.getElementById('sh-line2').value,
       city: document.getElementById('sh-city').value, stateRegion: document.getElementById('sh-state').value,
       postalCode: document.getElementById('sh-postal').value, country: document.getElementById('sh-country').value,
     };
-    payload.billingAddress = payload.shippingAddress;
+    payload.contactPhone = document.getElementById('sh-phone').value;
+    payload.deliveryNotes = document.getElementById('sh-notes').value;
+
+    if (customer && document.getElementById('save-addr').checked) {
+      try { await api('/customers/addresses', { method: 'POST', body: { ...payload.shippingAddress, phone: payload.contactPhone, label: 'Home', isDefault: !savedAddresses.length } }); } catch (_) {}
+    }
   }
 
   try {
     const res = await api('/orders/checkout', { method: 'POST', body: payload, auth: !!customer });
-    // The bag is only emptied after payment succeeds (see checkout-success.html),
-    // so cancelling at the payment page really does leave it saved.
+    // The bag is only emptied once the payment is confirmed (see checkout-success.html).
     window.location.href = res.checkoutUrl;
   } catch (err) {
-    // Bags saved before delivery details were tracked: reveal the address fields.
     if (/shipping address/i.test(err.message || '')) setShippingVisible(true);
     toast(err.message || 'Checkout failed', false);
     btn.disabled = false; btn.textContent = 'Proceed to payment';
+    if (window.turnstile) { try { window.turnstile.reset(); turnstileToken = null; } catch (_) {} }
   }
 });
 </script>

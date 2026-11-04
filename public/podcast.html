@@ -42,11 +42,21 @@ async function load() {
 
     const playerSrc = podcast.media_url || '';
     const playerHtml = podcast.type === 'video'
-      ? `<video controls style="width:100%; border:1px solid var(--border);" poster="${escapeHtml(podcast.thumbnail_url || PLACEHOLDER_WIDE)}" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></video>`
-      : `<audio controls style="width:100%;" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></audio>`;
+      ? `<video controls controlsList="nodownload" preload="metadata" style="width:100%; border:1px solid var(--border);" poster="${escapeHtml(podcast.thumbnail_url || PLACEHOLDER_WIDE)}" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></video>`
+      : `<audio controls controlsList="nodownload" preload="metadata" style="width:100%;" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></audio>`;
+
+    // Free episodes can be a YouTube / Vimeo / Spotify embed instead of an uploaded file.
+    const embedHtml = podcast.embed_url
+      ? `<div style="position:relative; padding-top:${podcast.embed_url.includes('spotify') ? '0' : '56.25%'}; ${podcast.embed_url.includes('spotify') ? 'height:232px;' : ''}">
+           <iframe src="${escapeHtml(podcast.embed_url)}" title="${escapeHtml(podcast.title)}" loading="lazy" allowfullscreen
+             allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+             style="${podcast.embed_url.includes('spotify') ? 'width:100%; height:232px;' : 'position:absolute; inset:0; width:100%; height:100%;'} border:0;"></iframe></div>`
+      : '';
 
     let player;
-    if (podcast.locked) {
+    if (embedHtml && !podcast.locked) {
+      player = embedHtml;
+    } else if (podcast.locked) {
       player = `
         <div class="locked-panel">
           <div class="lock-icon"><i class="bi bi-lock"></i></div>

@@ -10,7 +10,9 @@ const express = require('express');
 const router = express.Router();
 
 router.use('/admin/auth', require('./adminAuthRoutes'));
-router.use('/customers/auth', require('./customerAuthRoutes'));
+// customerAuthRoutes is mounted at /customers; it serves /customers/auth/* (login, register, me)
+// plus /customers/addresses, /customers/library and /customers/profile.
+router.use('/customers', require('./customerAuthRoutes'));
 router.use('/admin/media', require('./mediaRoutes'));
 router.use('/books', require('./bookRoutes'));
 router.use('/posts', require('./postRoutes'));
@@ -20,5 +22,17 @@ router.use('/downloads', require('./downloadRoutes'));
 router.use('/taxonomy', require('./taxonomyRoutes'));
 router.use('/gallery', require('./galleryRoutes'));
 router.use('/contact', require('./contactRoutes'));
+router.use('/files', require('./fileRoutes'));
+
+// Public settings the storefront needs (no secrets).
+const appConfig = require('../utils/config');
+router.get('/config', (req, res) => {
+  res.json({
+    currency: appConfig.currency(),
+    paymentProvider: appConfig.paymentProvider(),
+    turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
+    shipping: appConfig.shipping(),
+  });
+});
 
 module.exports = router;

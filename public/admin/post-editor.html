@@ -55,7 +55,7 @@
             <div class="mb-2 d-flex align-items-center gap-2">
               <input type="checkbox" id="f-premium" class="form-check-input"><label class="mb-0" for="f-premium">Members-only</label>
             </div>
-            <div id="price-block" style="display:none;" class="mb-2"><label>Price (USD)</label><input type="number" step="0.01" min="0" class="form-control" id="f-price"></div>
+            <div id="price-block" style="display:none;" class="mb-2"><label>Price (<span class="cur-code">USD</span>)</label><input type="number" step="0.01" min="0" class="form-control" id="f-price"></div>
           </div>
         </div>
 
@@ -112,9 +112,7 @@ function slugify(s) { return (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/
 /** Feeds a browser File into the media-library upload endpoint and returns
  *  the response shape Editor.js's Image tool expects. */
 async function editorImageUpload(file) {
-  const fd = new FormData();
-  fd.append('file', file);
-  const { media } = await api('/admin/media', { method: 'POST', admin: true, isForm: true, body: fd });
+  const media = await uploadMedia(file, 'image');
   return { success: 1, file: { url: media.file_url } };
 }
 
@@ -150,9 +148,8 @@ document.getElementById('f-premium').addEventListener('change', (e) => {
 
 document.getElementById('featured-file').addEventListener('change', async (e) => {
   if (!e.target.files[0]) return;
-  const fd = new FormData(); fd.append('file', e.target.files[0]); fd.append('altText', 'Featured image');
   try {
-    const { media } = await api('/admin/media', { method: 'POST', admin: true, isForm: true, body: fd });
+    const media = await uploadMedia(e.target.files[0], 'image', { altText: 'Featured image' });
     featuredImageId = media.id;
     document.getElementById('featured-preview').innerHTML = `<img src="${media.file_url}" style="width:100%; height:100%; object-fit:cover;">`;
   } catch (err) { toast('Could not upload image', false); }

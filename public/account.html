@@ -19,14 +19,17 @@
 <script src="/assets/js/cart.js"></script>
 <script src="/assets/js/main.js"></script>
 <script>
+let customer;
+const root = document.getElementById('account-root');
+
+function oneLine(a) { return [a.line1, a.line2, a.city, a.state_region, a.country].filter(Boolean).join(', '); }
+
 async function init() {
-  const customer = AUTH.getCustomer();
-  const root = document.getElementById('account-root');
+  customer = AUTH.getCustomer();
   if (!customer || !AUTH.getCustomerToken()) {
     root.innerHTML = '<div class="empty-state">You need to <a href="/login.html">log in</a> to view your account.</div>';
     return;
   }
-
   root.innerHTML = `
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
       <div>
@@ -35,32 +38,117 @@ async function init() {
       </div>
       <button class="btn-folio btn-folio-outline" id="logout-btn">Log out</button>
     </div>
-    <h3 style="margin-top:2.5rem;">Order history</h3>
-    <div id="orders-list" class="mt-3"></div>`;
-
-  document.getElementById('logout-btn').addEventListener('click', () => {
-    AUTH.logoutCustomer();
-    window.location.href = '/index.html';
+    <ul class="nav nav-tabs" id="acct-tabs">
+      <li class="nav-item"><button class="nav-link active" data-tab="orders">Orders</button></li>
+      <li class="nav-item"><button class="nav-link" data-tab="library">My library</button></li>
+      <li class="nav-item"><button class="nav-link" data-tab="addresses">Delivery addresses</button></li>
+    </ul>
+    <div id="tab-body" class="mt-4"></div>`;
+  document.getElementById('logout-btn').addEventListener('click', () => { AUTH.logoutCustomer(); window.location.href = '/index.html'; });
+  document.getElementById('acct-tabs').addEventListener('click', (e) => {
+    if (e.target.tagName !== 'BUTTON') return;
+    document.querySelectorAll('#acct-tabs .nav-link').forEach((b) => b.classList.remove('active'));
+    e.target.classList.add('active');
+    tabs[e.target.dataset.tab]();
   });
-
-  try {
-    const { orders } = await api('/orders/mine');
-    const host = document.getElementById('orders-list');
-    host.innerHTML = orders.length ? `
-      <table class="table-folio">
-        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
-        <tbody>${orders.map((o) => `
-          <tr>
-            <td><a href="/order-lookup.html">${escapeHtml(o.order_number)}</a></td>
-            <td>${formatDate(o.created_at)}</td>
-            <td><span class="status-pill status-${o.status}">${o.status}</span></td>
-            <td>${money(o.total_cents, o.currency)}</td>
-          </tr>`).join('')}</tbody>
-      </table>` : '<div class="empty-state">No orders yet. <a href="/shop.html">Start shopping</a></div>';
-  } catch (e) {
-    document.getElementById('orders-list').innerHTML = '<div class="empty-state">Could not load your orders.</div>';
-  }
+  tabs.orders();
 }
+
+const tabs = {
+  async orders() {
+    const body = document.getElementById('tab-body');
+    body.innerHTML = '<div class="empty-state">Loading…</div>';
+    try {
+      const { orders } = await api('/orders/mine');
+      body.innerHTML = orders.length ? `
+        <table class="table-folio">
+          <thead><tr><th>Order</th><th>Date</th><th>Payment</th><th>Delivery</th><th>Total</th></tr></thead>
+          <tbody>${orders.map((o) => `
+            <tr>
+              <td><a href="/order-lookup.html?order=${encodeURIComponent(o.order_number)}">${escapeHtml(o.order_number)}</a></td>
+              <td>${formatDate(o.created_at)}</td>
+              <td><span class="status-pill status-${o.status}">${o.status}</span></td>
+              <td>${o.fulfillment_status ? `<span class="status-pill status-${o.fulfillment_status}">${o.fulfillment_status}</span>` : '<span class="text-muted-folio">-</span>'}</td>
+              <td>${money(o.total_cents, o.currency)}</td>
+            </tr>`).join('')}</tbody>
+        </table>` : '<div class="empty-state">No orders yet. <a href="/shop.html">Start shopping</a></div>';
+    } catch (e) { body.innerHTML = '<div class="empty-state">Could not load your orders.</div>'; }
+  },
+
+  async library() {
+    const body = document.getElementById('tab-body');
+    body.innerHTML = '<div class="empty-state">Loading…</div>';
+    try {
+      const { books, content } = await api('/customers/library');
+      if (!books.length && !content.length) { body.innerHTML = '<div class="empty-state">Nothing here yet. Digital books and members\' content you buy while logged in appear here.</div>'; return; }
+      body.innerHTML = `
+        ${books.length ? `<h4>Digital books</h4><div class="mb-4">${books.map((b) => `
+          <div class="d-flex justify-content-between align-items-center" style="padding:0.7rem 0; border-bottom:1px solid var(--border);">
+            <div>${escapeHtml(b.title)}<div class="text-muted-folio" style="font-size:0.8rem;">Order ${escapeHtml(b.orderNumber)}</div></div>
+            ${b.downloadUrl ? `<a class="btn-folio btn-folio-primary btn-folio-sm" href="${escapeHtml(b.downloadUrl)}"><i class="bi bi-download"></i> Download</a>` : '<span class="text-muted-folio">Contact us for a new link</span>'}
+          </div>`).join('')}</div>` : ''}
+        ${content.length ? `<h4>Articles &amp; episodes</h4>${content.map((c) => `
+          <div class="d-flex justify-content-between align-items-center" style="padding:0.7rem 0; border-bottom:1px solid var(--border);">
+            <span>${escapeHtml(c.title || '')}</span>
+            <a class="btn-folio btn-folio-outline btn-folio-sm" href="/${c.type === 'post' ? 'article' : 'podcast'}.html?slug=${encodeURIComponent(c.slug)}">${c.type === 'post' ? 'Read' : 'Listen'}</a>
+          </div>`).join('')}` : ''}`;
+    } catch (e) { body.innerHTML = '<div class="empty-state">Could not load your library.</div>'; }
+  },
+
+  async addresses() {
+    const body = document.getElementById('tab-body');
+    body.innerHTML = '<div class="empty-state">Loading…</div>';
+    try {
+      const { addresses } = await api('/customers/addresses');
+      body.innerHTML = `
+        <div class="row g-3">
+          ${addresses.map((a) => `
+            <div class="col-md-6"><div class="addr-card">
+              <strong>${escapeHtml(a.label || 'Address')}</strong> ${a.is_default ? '<span class="kind-chip">Default</span>' : ''}
+              \n${escapeHtml(a.recipient_name || '')}\n${escapeHtml(oneLine(a))}${a.phone ? '\n' + escapeHtml(a.phone) : ''}
+              <div class="mt-2 d-flex gap-2">
+                ${a.is_default ? '' : `<button class="btn-folio btn-folio-outline btn-folio-sm" onclick="makeDefault(${a.id})">Make default</button>`}
+                <button class="btn-folio-ghost" onclick="removeAddr(${a.id})" aria-label="Delete address"><i class="bi bi-trash3"></i></button>
+              </div></div></div>`).join('')}
+        </div>
+        <h4 style="margin-top:2rem;">Add an address</h4>
+        <form id="addr-form" class="form-folio panel" style="max-width:560px;">
+          <div class="row">
+            <div class="col-6 mb-3"><label>Label</label><input class="form-control" id="a-label" placeholder="Home, Office…"></div>
+            <div class="col-6 mb-3"><label>Recipient</label><input class="form-control" id="a-name" required></div>
+          </div>
+          <div class="mb-3"><label>Phone</label><input class="form-control" id="a-phone" type="tel" required></div>
+          <div class="mb-3"><label>Address / street / estate</label><input class="form-control" id="a-line1" required></div>
+          <div class="mb-3"><label>Building / landmark</label><input class="form-control" id="a-line2"></div>
+          <div class="row">
+            <div class="col-6 mb-3"><label>City / town</label><input class="form-control" id="a-city" required></div>
+            <div class="col-6 mb-3"><label>County / state</label><input class="form-control" id="a-state"></div>
+          </div>
+          <div class="row">
+            <div class="col-6 mb-3"><label>Postal code</label><input class="form-control" id="a-postal"></div>
+            <div class="col-6 mb-3"><label>Country</label><input class="form-control" id="a-country" value="Kenya" required></div>
+          </div>
+          <button class="btn-folio btn-folio-primary">Save address</button>
+        </form>`;
+      document.getElementById('addr-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await api('/customers/addresses', { method: 'POST', body: {
+            label: document.getElementById('a-label').value, recipientName: document.getElementById('a-name').value,
+            phone: document.getElementById('a-phone').value, line1: document.getElementById('a-line1').value,
+            line2: document.getElementById('a-line2').value, city: document.getElementById('a-city').value,
+            stateRegion: document.getElementById('a-state').value, postalCode: document.getElementById('a-postal').value,
+            country: document.getElementById('a-country').value, isDefault: !addresses.length,
+          } });
+          toast('Address saved'); tabs.addresses();
+        } catch (err) { toast(err.message || 'Could not save', false); }
+      });
+    } catch (e) { body.innerHTML = '<div class="empty-state">Could not load your addresses.</div>'; }
+  },
+};
+
+async function makeDefault(id) { try { await api(`/customers/addresses/${id}/default`, { method: 'PUT' }); tabs.addresses(); } catch (e) { toast(e.message, false); } }
+async function removeAddr(id) { if (!confirm('Delete this address?')) return; try { await api(`/customers/addresses/${id}`, { method: 'DELETE' }); tabs.addresses(); } catch (e) { toast(e.message, false); } }
 init();
 </script>
 </body>

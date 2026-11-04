@@ -13,25 +13,33 @@
   <aside id="admin-sidebar"></aside>
   <main class="admin-main">
     <div class="admin-topbar">
-      <div><h1 style="font-size:1.7rem; margin-bottom:0.2rem;">Orders</h1><p class="text-muted-folio" style="margin:0;">Every checkout, guest or registered.</p></div>
-      <select id="f-status" class="form-select" style="max-width:180px; border-radius:3px; border:1px solid var(--border-2);">
-        <option value="">All statuses</option>
-        <option value="pending">Pending</option>
-        <option value="paid">Paid</option>
-        <option value="fulfilled">Fulfilled</option>
-        <option value="cancelled">Cancelled</option>
+      <div><h1 style="font-size:1.7rem; margin-bottom:0.2rem;">Orders</h1><p class="text-muted-folio" style="margin:0;">Every checkout, guest or registered. <span id="total-count"></span></p></div>
+      <button class="btn-folio btn-folio-outline btn-folio-sm" id="export-btn"><i class="bi bi-download"></i> Export CSV</button>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+      <input id="f-q" class="form-control" placeholder="Search order no., name, email, phone…" style="max-width:290px; border-radius:3px; border:1px solid var(--border-2);">
+      <select id="f-status" class="form-select" style="max-width:150px; border-radius:3px; border:1px solid var(--border-2);">
+        <option value="">All payments</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="fulfilled">Fulfilled</option><option value="cancelled">Cancelled</option>
+      </select>
+      <select id="f-kind" class="form-select" style="max-width:150px; border-radius:3px; border:1px solid var(--border-2);">
+        <option value="">Digital + physical</option><option value="physical">Physical only</option><option value="digital">Digital only</option>
+      </select>
+      <select id="f-ful" class="form-select" style="max-width:170px; border-radius:3px; border:1px solid var(--border-2);">
+        <option value="">Any delivery state</option><option value="to_ship">To ship now</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="disputed">Disputed / refunded</option>
       </select>
     </div>
+
     <table class="table-folio">
-      <thead><tr><th>Order</th><th>Customer</th><th>Currency</th><th>Total</th><th>Status</th><th>Placed</th><th></th></tr></thead>
-      <tbody id="orders-body"><tr><td colspan="7" class="text-muted-folio py-3">Loading…</td></tr></tbody>
+      <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Delivery</th><th>Placed</th><th></th></tr></thead>
+      <tbody id="orders-body"><tr><td colspan="8" class="text-muted-folio py-3">Loading…</td></tr></tbody>
     </table>
     <div class="pager" id="orders-pager"></div>
   </main>
 </div>
 
 <div class="modal fade" id="orderModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content" style="border-radius:6px; border-color:var(--border);">
       <div class="modal-header"><h5 class="modal-title" id="modal-order-title">Order</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body" id="modal-order-body"></div>
@@ -44,81 +52,178 @@
 <script src="/assets/js/admin.js"></script>
 <script>window.ACTIVE_ADMIN_NAV = 'orders';</script>
 <script>
-// Turns the stored address object into readable lines for the order view.
 function formatAddress(a) {
   if (!a || typeof a !== 'object') return String(a || '');
-  return [a.line1, a.line2, [a.city, a.stateRegion || a.state].filter(Boolean).join(', '), a.postalCode, a.country].filter(Boolean).join('\n');
+  return [a.recipientName, a.line1, a.line2, [a.city, a.stateRegion || a.state].filter(Boolean).join(', '), a.postalCode, a.country].filter(Boolean).join('\n');
 }
 const PAGE_SIZE = 20;
-let page = 1, status = '';
+let page = 1, filters = { status: '', kind: '', fulfillment: '', q: '' };
+
+function kindChips(o) {
+  return (o.has_physical ? '<span class="kind-chip"><i class="bi bi-box-seam"></i> Physical</span>' : '') +
+         (o.has_digital ? '<span class="kind-chip"><i class="bi bi-cloud-download"></i> Digital</span>' : '');
+}
+function deliveryPill(o) {
+  if (o.dispute_status) return `<span class="status-pill status-disputed">${escapeHtml(o.dispute_status.replace('_', ' '))}</span>`;
+  if (!o.has_physical) return '<span class="text-muted-folio" style="font-size:0.8rem;">Auto (digital)</span>';
+  if (!['paid', 'fulfilled'].includes(o.status)) return '<span class="text-muted-folio" style="font-size:0.8rem;">-</span>';
+  const f = o.fulfillment_status || 'processing';
+  return `<span class="status-pill status-${f}">${f === 'processing' ? 'to ship' : f}</span>`;
+}
 
 async function load() {
   const body = document.getElementById('orders-body');
-  body.innerHTML = '<tr><td colspan="7" class="text-muted-folio py-3">Loading…</td></tr>';
+  body.innerHTML = '<tr><td colspan="8" class="text-muted-folio py-3">Loading…</td></tr>';
   try {
-    const { orders } = await api('/orders/manage' + qs({ status, page, pageSize: PAGE_SIZE }), { admin: true });
+    const { orders, total } = await api('/orders/manage' + qs({ ...filters, page, pageSize: PAGE_SIZE }), { admin: true });
+    document.getElementById('total-count').textContent = `(${total} found)`;
     body.innerHTML = orders.length ? orders.map((o) => `
       <tr>
         <td><strong>${escapeHtml(o.order_number)}</strong></td>
-        <td class="text-muted-folio">${escapeHtml(o.guest_full_name || o.guest_email || 'Registered customer')}</td>
-        <td class="text-muted-folio">${o.currency}</td>
+        <td><div>${escapeHtml(o.customer_name || 'Customer')}</div><div class="text-muted-folio" style="font-size:0.8rem;">${escapeHtml(o.customer_email || '')}</div></td>
+        <td>${kindChips(o)}<div class="text-muted-folio" style="font-size:0.78rem;">${o.item_count} item(s)</div></td>
         <td>${money(o.total_cents, o.currency)}</td>
         <td><span class="status-pill status-${o.status}">${o.status}</span></td>
+        <td>${deliveryPill(o)}</td>
         <td class="text-muted-folio">${formatDate(o.created_at)}</td>
         <td class="text-end"><button class="btn-folio btn-folio-outline btn-folio-sm" onclick="viewOrder(${o.id})">View</button></td>
-      </tr>`).join('') : '<tr><td colspan="7" class="text-muted-folio py-3">No orders match.</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="8" class="text-muted-folio py-3">No orders match.</td></tr>';
     const pager = document.getElementById('orders-pager'); pager.innerHTML = '';
     const prev = document.createElement('button'); prev.textContent = '← Previous'; prev.disabled = page <= 1; prev.onclick = () => { page--; load(); };
-    const next = document.createElement('button'); next.textContent = 'Next →'; next.disabled = orders.length < PAGE_SIZE; next.onclick = () => { page++; load(); };
+    const next = document.createElement('button'); next.textContent = 'Next →'; next.disabled = page * PAGE_SIZE >= total; next.onclick = () => { page++; load(); };
     pager.append(prev, next);
-  } catch (e) { body.innerHTML = '<tr><td colspan="7" class="text-muted-folio py-3">Could not load orders.</td></tr>'; }
+  } catch (e) { body.innerHTML = '<tr><td colspan="8" class="text-muted-folio py-3">Could not load orders.</td></tr>'; }
 }
 
 async function viewOrder(id) {
   document.getElementById('modal-order-title').textContent = 'Loading…';
   document.getElementById('modal-order-body').innerHTML = '<div class="empty-state">Loading…</div>';
-  const modal = new bootstrap.Modal(document.getElementById('orderModal'));
+  const modalEl = document.getElementById('orderModal');
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
   modal.show();
   try {
-    const { order, items } = await api(`/orders/manage/${id}`, { admin: true });
+    const { order, items, payments, downloads } = await api(`/orders/manage/${id}`, { admin: true });
+    const paid = ['paid', 'fulfilled'].includes(order.status);
+    const dlUse = Object.fromEntries(downloads.map((d) => [d.order_item_id, d]));
+    const f = order.fulfillment_status || (order.has_physical && paid ? 'processing' : '');
     document.getElementById('modal-order-title').textContent = order.order_number;
     document.getElementById('modal-order-body').innerHTML = `
-      <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
-        <div>
-          <p class="mb-1"><strong>${escapeHtml(order.guest_full_name || 'Registered customer')}</strong></p>
-          <p class="text-muted-folio mb-0">${escapeHtml(order.guest_email || '')}</p>
+      ${order.dispute_status ? `<div class="risk-banner"><strong>Payment flag: ${escapeHtml(order.dispute_status.replace('_', ' '))}.</strong> Download links and members' access were switched off. Review in your payment dashboard before shipping anything.</div>` : ''}
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <h6>Customer</h6>
+          <p class="mb-1"><strong>${escapeHtml(order.customer_name || 'Customer')}</strong> ${order.customer_id ? '<span class="kind-chip">Account</span>' : '<span class="kind-chip">Guest</span>'}</p>
+          <p class="mb-1"><a href="mailto:${escapeHtml(order.customer_email || '')}">${escapeHtml(order.customer_email || '')}</a></p>
+          ${(order.contact_phone || order.customer_phone) ? `<p class="mb-0"><i class="bi bi-telephone"></i> <a href="tel:${escapeHtml(order.contact_phone || order.customer_phone)}">${escapeHtml(order.contact_phone || order.customer_phone)}</a></p>` : ''}
         </div>
-        <div class="d-flex align-items-center gap-2">
-          <select id="status-select" class="form-select form-select-sm">
-            ${['pending', 'paid', 'fulfilled', 'cancelled'].map((s) => `<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`).join('')}
-          </select>
-          <button class="btn-folio btn-folio-primary btn-folio-sm" onclick="updateStatus(${order.id})">Update</button>
+        <div class="col-md-6">
+          <h6>Payment</h6>
+          <p class="mb-1"><span class="status-pill status-${order.status}">${order.status}</span> ${order.paid_at ? `<span class="text-muted-folio" style="font-size:0.82rem;">${formatDate(order.paid_at)}</span>` : ''}</p>
+          <p class="mb-0 text-muted-folio" style="font-size:0.82rem;">${escapeHtml(order.payment_provider || '-')} · ${escapeHtml(payments[0]?.payment_method_type || '')}<br>Ref: ${escapeHtml(order.payment_reference || '-')}</p>
         </div>
       </div>
+
       <table class="table-folio">
         <thead><tr><th>Item</th><th>Type</th><th>Qty</th><th>Total</th></tr></thead>
-        <tbody>${items.map((i) => `<tr><td>${escapeHtml(i.title_snapshot)}</td><td class="text-muted-folio" style="text-transform:capitalize;">${i.item_type}</td><td>${i.quantity}</td><td>${money(i.line_total_cents)}</td></tr>`).join('')}</tbody>
+        <tbody>${items.map((i) => {
+          const d = dlUse[i.id];
+          const digitalNote = d && d.max ? `<div class="text-muted-folio" style="font-size:0.76rem;">Downloads used: ${d.used}</div>` : '';
+          return `<tr><td>${escapeHtml(i.title_snapshot)}${digitalNote}</td><td class="text-muted-folio" style="text-transform:capitalize;">${i.item_type}${i.item_type === 'book' ? (i.is_digital ? ' (digital)' : ' (print)') : ''}</td><td>${i.quantity}</td><td>${money(i.line_total_cents, order.currency)}</td></tr>`;
+        }).join('')}</tbody>
       </table>
       <div class="d-flex justify-content-between mt-3"><span class="text-muted-folio">Shipping</span><span>${money(order.shipping_cents, order.currency)}</span></div>
-      <div class="d-flex justify-content-between"><span class="text-muted-folio">Tax</span><span>${money(order.tax_cents, order.currency)}</span></div>
-      <div class="d-flex justify-content-between mt-2"><strong>Total</strong><strong>${money(order.total_cents, order.currency)}</strong></div>
-      ${order.shipping_address ? `<hr class="rule"><h6>Shipping address</h6><p class="text-muted-folio" style="white-space:pre-line;">${escapeHtml(formatAddress(order.shipping_address))}</p>` : ''}`;
+      <div class="d-flex justify-content-between mt-1"><strong>Total</strong><strong>${money(order.total_cents, order.currency)}</strong></div>
+
+      ${order.has_physical ? `
+      <hr class="rule">
+      <h6>Delivery</h6>
+      <div class="addr-card mb-2" id="addr-text">${escapeHtml(formatAddress(order.shipping_address))}${order.contact_phone ? '\nPhone: ' + escapeHtml(order.contact_phone) : ''}</div>
+      ${order.delivery_notes ? `<p class="text-muted-folio" style="font-size:0.88rem;"><strong>Customer note:</strong> ${escapeHtml(order.delivery_notes)}</p>` : ''}
+      <div class="d-flex gap-2 mb-3 no-print">
+        <button class="btn-folio btn-folio-outline btn-folio-sm" onclick="copyAddress()"><i class="bi bi-clipboard"></i> Copy address</button>
+        <button class="btn-folio btn-folio-outline btn-folio-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print packing slip</button>
+      </div>
+      ${paid && !order.dispute_status ? `
+      <div class="panel no-print" style="padding:1rem;">
+        <div class="row g-2">
+          <div class="col-md-4"><label style="font-size:0.78rem;">Delivery status</label>
+            <select id="ful-status" class="form-select form-select-sm">${['processing', 'shipped', 'delivered'].map((s) => `<option value="${s}" ${s === f ? 'selected' : ''}>${s === 'processing' ? 'To ship' : s}</option>`).join('')}</select></div>
+          <div class="col-md-4"><label style="font-size:0.78rem;">Courier</label><input id="ful-carrier" class="form-control form-control-sm" placeholder="e.g. G4S, Wells Fargo, Boda" value="${escapeHtml(order.tracking_carrier || '')}"></div>
+          <div class="col-md-4"><label style="font-size:0.78rem;">Tracking / waybill no.</label><input id="ful-track" class="form-control form-control-sm" value="${escapeHtml(order.tracking_number || '')}"></div>
+        </div>
+        <div class="d-flex align-items-center gap-3 mt-2">
+          <label class="mb-0" style="font-size:0.85rem;"><input type="checkbox" id="ful-notify" checked class="form-check-input"> Email the customer</label>
+          <button class="btn-folio btn-folio-primary btn-folio-sm" onclick="saveFulfillment(${order.id})">Save delivery update</button>
+        </div>
+      </div>` : ''}` : ''}
+
+      <hr class="rule">
+      <h6>Internal notes</h6>
+      <textarea id="admin-notes" class="form-control form-control-sm no-print" rows="3" placeholder="Only visible to staff">${escapeHtml(order.admin_notes || '')}</textarea>
+      <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 no-print">
+        <div class="d-flex gap-2">
+          <button class="btn-folio btn-folio-outline btn-folio-sm" onclick="saveNotes(${order.id})">Save note</button>
+          ${paid ? `<button class="btn-folio btn-folio-outline btn-folio-sm" onclick="resend(${order.id})"><i class="bi bi-envelope"></i> Resend confirmation</button>` : ''}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <select id="status-select" class="form-select form-select-sm">${['pending', 'paid', 'fulfilled', 'cancelled'].map((s) => `<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+          <button class="btn-folio btn-folio-primary btn-folio-sm" onclick="updateStatus(${order.id})">Set status</button>
+        </div>
+      </div>
+      <p class="text-muted-folio no-print" style="font-size:0.76rem; margin-top:0.8rem;">Changing the status by hand does not move money or send download links. Orders are marked paid automatically when the payment provider confirms.</p>`;
   } catch (e) {
     document.getElementById('modal-order-body').innerHTML = '<div class="empty-state">Could not load this order.</div>';
   }
 }
 
+function copyAddress() {
+  navigator.clipboard.writeText(document.getElementById('addr-text').textContent).then(() => toast('Address copied'), () => toast('Could not copy', false));
+}
+async function saveFulfillment(id) {
+  try {
+    await api(`/orders/manage/${id}/fulfillment`, { method: 'PUT', admin: true, body: {
+      fulfillmentStatus: document.getElementById('ful-status').value,
+      trackingCarrier: document.getElementById('ful-carrier').value,
+      trackingNumber: document.getElementById('ful-track').value,
+      notifyCustomer: document.getElementById('ful-notify').checked,
+    } });
+    toast('Delivery updated'); load(); viewOrder(id);
+  } catch (e) { toast(e.message || 'Could not update', false); }
+}
+async function saveNotes(id) {
+  try { await api(`/orders/manage/${id}/fulfillment`, { method: 'PUT', admin: true, body: { adminNotes: document.getElementById('admin-notes').value } }); toast('Note saved'); }
+  catch (e) { toast(e.message || 'Could not save', false); }
+}
+async function resend(id) {
+  try { await api(`/orders/manage/${id}/resend`, { method: 'POST', admin: true }); toast('Confirmation email sent'); }
+  catch (e) { toast(e.message || 'Could not send', false); }
+}
 async function updateStatus(id) {
   const status = document.getElementById('status-select').value;
   try {
     await api(`/orders/manage/${id}/status`, { method: 'PUT', admin: true, body: { status } });
-    toast('Order status updated');
-    load();
+    toast('Order status updated'); load();
     bootstrap.Modal.getInstance(document.getElementById('orderModal')).hide();
   } catch (e) { toast(e.message || 'Could not update status', false); }
 }
 
-document.getElementById('f-status').addEventListener('change', (e) => { status = e.target.value; page = 1; load(); });
+document.getElementById('export-btn').addEventListener('click', async () => {
+  try {
+    let token = AUTH.getAdminToken();
+    const url = '/api/orders/manage/export.csv' + qs({ status: filters.status, kind: filters.kind, fulfillment: filters.fulfillment });
+    let res = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, credentials: 'include' });
+    if (res.status === 401 && await tryRefreshAdmin()) res = await fetch(url, { headers: { Authorization: 'Bearer ' + AUTH.getAdminToken() }, credentials: 'include' });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `flourishhub-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { toast(e.message || 'Export failed', false); }
+});
+
+let searchT;
+document.getElementById('f-q').addEventListener('input', (e) => { clearTimeout(searchT); searchT = setTimeout(() => { filters.q = e.target.value.trim(); page = 1; load(); }, 350); });
+[['f-status', 'status'], ['f-kind', 'kind'], ['f-ful', 'fulfillment']].forEach(([id, key]) =>
+  document.getElementById(id).addEventListener('change', (e) => { filters[key] = e.target.value; page = 1; load(); }));
 (async function () { const admin = await initAdminPage(); if (admin) load(); })();
 </script>
 </body>

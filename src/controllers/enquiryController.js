@@ -1,6 +1,6 @@
 // src/controllers/enquiryController.js
 const enquiryModel = require('../models/enquiryModel');
-const { notifyNewEnquiry } = require('../utils/mailer');
+const { notifyNewEnquiry, sendEnquiryAutoReply } = require('../utils/mailer');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOURCES = ['contact', 'partner', 'newsletter'];
@@ -19,6 +19,7 @@ async function submit(req, res) {
   const email = clip(req.body.email, 200).toLowerCase();
   const name = clip(req.body.name, 150);
   const message = clip(req.body.message, 5000);
+  
 
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
   if (source !== 'newsletter') {
@@ -35,6 +36,7 @@ async function submit(req, res) {
     consent: source === 'newsletter' ? true : !!req.body.consent,
   });
   notifyNewEnquiry(enquiry); // fire and forget
+  sendEnquiryAutoReply(enquiry);
   res.status(201).json({ message: 'Thank you' });
 }
 

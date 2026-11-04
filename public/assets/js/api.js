@@ -103,9 +103,18 @@ async function tryRefreshAdmin() {
 }
 
 // ---- formatting helpers ----
-function money(cents, currency = 'USD') {
+// Store-wide settings from /api/config (currency, payment provider, shipping, Turnstile key).
+// The currency is cached in localStorage so prices format correctly on the very first paint.
+const STORE = { currency: localStorage.getItem('fh_currency') || 'USD', config: null };
+const CONFIG_READY = fetch(API_BASE + '/config').then((r) => r.json()).then((c) => {
+  STORE.config = c;
+  if (c.currency) { STORE.currency = c.currency; try { localStorage.setItem('fh_currency', c.currency); } catch (_) {} }
+  return c;
+}).catch(() => ({}));
+
+function money(cents, currency) {
   if (cents === null || cents === undefined) return '';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || STORE.currency }).format(cents / 100);
 }
 function formatDate(d) {
   if (!d) return '';

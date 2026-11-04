@@ -6,8 +6,8 @@ const { Pool } = require('pg');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  // Uncomment if your Postgres host requires SSL (e.g. most managed DBs):
-  // ssl: { rejectUnauthorized: false },
+  // Managed Postgres (Neon, Supabase, Render...) needs SSL: set DATABASE_SSL=true.
+  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
 });
 
 pool.on('error', (err) => {

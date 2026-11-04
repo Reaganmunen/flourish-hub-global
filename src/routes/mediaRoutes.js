@@ -7,11 +7,12 @@ const { upload } = require('../middleware/upload');
 const { asyncHandler } = require('../middleware/errorHandler');
 
 // Mounted at /api/admin/media - every media action is admin-only.
-// This is what the CMS block editor calls when you drag an image/video
-// block in and pick a file: it uploads here first, then stores the
-// returned media.id inside the post's content JSON.
+router.get('/config', authenticateAdmin, mediaController.uploadConfig);
+router.post('/presign', authenticateAdmin, asyncHandler(mediaController.presign));
+router.post('/complete', authenticateAdmin, asyncHandler(mediaController.complete));
 router.post('/', authenticateAdmin, upload.single('file'), asyncHandler(mediaController.upload));
 router.get('/', authenticateAdmin, asyncHandler(mediaController.list));
+router.get('/:id/url', authenticateAdmin, asyncHandler(mediaController.openUrl));
 router.delete('/:id', authenticateAdmin, asyncHandler(mediaController.remove));
 
 module.exports = router;

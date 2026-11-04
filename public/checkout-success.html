@@ -11,19 +11,59 @@
 </head>
 <body>
 <header id="site-header" class="site-header"></header>
-<div class="container-folio" style="padding:6rem 0; max-width:600px; text-align:center;">
-  <i class="bi bi-check-circle text-blue" style="font-size:2.6rem;"></i>
-  <h1 style="margin:1.2rem 0 0.8rem;">Thank you for your order</h1>
-  <p class="text-muted-folio">A confirmation is on its way to your inbox, with download links or content access if you purchased digital items. Physical books ship within 2 to 3 business days.</p>
-  <div class="d-flex gap-3 justify-content-center mt-4">
-    <a href="/shop.html" class="btn-folio btn-folio-primary">Continue shopping</a>
-    <a href="/order-lookup.html" class="btn-folio btn-folio-outline">Track my order</a>
-  </div>
+<div class="container-folio" style="padding:6rem 0; max-width:600px; text-align:center;" id="result">
+  <div class="spinner-border text-secondary" role="status"></div>
+  <h1 style="margin:1.2rem 0 0.8rem; font-size:1.8rem;">Confirming your payment…</h1>
+  <p class="text-muted-folio">Please do not close this page.</p>
 </div>
 <footer id="site-footer" class="site-footer"></footer>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/cart.js"></script>
 <script src="/assets/js/main.js"></script>
-<script>clearCart(); // the order is paid, so the bag can be emptied now</script>
+<script>
+const params = new URLSearchParams(location.search);
+// Paystack returns ?reference=... (and trxref); Stripe returns ?session_id=...
+const reference = params.get('reference') || params.get('trxref') || params.get('session_id');
+const host = document.getElementById('result');
+
+function show(icon, cls, title, text, extra = '') {
+  host.innerHTML = `<i class="bi ${icon} ${cls}" style="font-size:2.6rem;"></i>
+    <h1 style="margin:1.2rem 0 0.8rem;">${title}</h1><p class="text-muted-folio">${text}</p>${extra}`;
+}
+
+async function confirmPayment(attempt = 0) {
+  try {
+    const r = await api('/orders/confirm', { method: 'POST', body: { reference }, auth: false });
+    if (r.paid) {
+      clearCart(); // only now, when the payment is verified
+      show('bi-check-circle', 'text-blue', 'Thank you for your order',
+        `Order <strong>${escapeHtml(r.orderNumber)}</strong> is confirmed. A receipt is on its way to your inbox, with your download links or members' access link if you bought digital items.` +
+        (r.hasPhysical ? ' We will email you again with courier details when your parcel ships.' : ''),
+        `<div class="d-flex gap-3 justify-content-center mt-4 flex-wrap">
+           <a href="/order-lookup.html?order=${encodeURIComponent(r.orderNumber)}" class="btn-folio btn-folio-primary">View my order &amp; downloads</a>
+           <a href="/shop.html" class="btn-folio btn-folio-outline">Continue shopping</a></div>`);
+    } else if (r.status === 'pending' && attempt < 6) {
+      // M-Pesa can take a few seconds to confirm. Check again shortly.
+      setTimeout(() => confirmPayment(attempt + 1), 3000);
+    } else if (r.status === 'pending') {
+      show('bi-hourglass-split', 'text-muted-folio', 'We are still waiting for your payment',
+        `Order <strong>${escapeHtml(r.orderNumber)}</strong> is not confirmed yet. If you completed payment, you will get an email as soon as it arrives. Your bag is still saved.`,
+        `<a href="/order-lookup.html?order=${encodeURIComponent(r.orderNumber)}" class="btn-folio btn-folio-outline mt-3">Check order status</a>`);
+    } else {
+      show('bi-x-circle', 'text-crimson', 'Payment was not completed', 'No money was taken for this order. Your bag is still saved if you would like to try again.',
+        '<a href="/cart.html" class="btn-folio btn-folio-primary mt-3">Return to my bag</a>');
+    }
+  } catch (err) {
+    show('bi-exclamation-circle', 'text-crimson', 'We could not confirm this yet',
+      'If you were charged, do not pay again: your order will be completed automatically and you will receive an email. You can also contact us with your payment reference.',
+      '<a href="/contact.html" class="btn-folio btn-folio-outline mt-3">Contact us</a>');
+  }
+}
+
+if (!reference) {
+  show('bi-info-circle', 'text-muted-folio', 'Nothing to confirm', 'This page is shown after a payment. Browse the shop to place an order.',
+    '<a href="/shop.html" class="btn-folio btn-folio-primary mt-3">Go to the shop</a>');
+} else confirmPayment();
+</script>
 </body>
 </html>

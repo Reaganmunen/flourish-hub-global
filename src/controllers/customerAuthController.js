@@ -3,6 +3,11 @@ const bcrypt = require('bcrypt');
 const customerModel = require('../models/customerModel');
 const { query } = require('../config/db');
 const { signAccessToken } = require('../utils/tokens');
+const mailer = require('../utils/mailer');
+const orderModel = require('../models/orderModel');
+const contentAccessModel = require('../models/contentAccessModel');
+const downloadTokenModel = require('../models/downloadTokenModel');
+const config = require('../utils/config');
 
 // Customers get a simpler single access-token flow (no refresh/rotation).
 // Lower stakes than admin accounts, and it keeps guest checkout simple.
@@ -42,6 +47,7 @@ async function register(req, res) {
   }
 
   const accessToken = signAccessToken({ sub: customer.id, email, type: 'customer' }, CUSTOMER_TOKEN_EXPIRES);
+  mailer.sendWelcome({ email, fullName: fullName || customer.full_name }); // fire and forget
   res.status(201).json({
     accessToken,
     customer: { id: customer.id, email, fullName: fullName || customer.full_name || null },
@@ -74,4 +80,58 @@ async function me(req, res) {
   res.json({ customer });
 }
 
-module.exports = { register, login, me };
+// ---------------- profile, address book, library ----------------
+async function updateProfile(req, res) {
+  const fullName = req.body.fullName === undefined ? undefined : String(req.body.fullName).trim().slice(0, 120);
+  const phone = req.body.phone === undefined ? undefined : String(req.body.phone).replace(/[^\d+\s()-]/g, '').slice(0, 25);
+  res.json({ customer: await customerModel.updateProfile(req.customer.id, { fullName, phone }) });
+}
+
+async function listAddresses(req, res) {
+  res.json({ addresses: await customerModel.listAddresses(req.customer.id) });
+}
+
+async function addAddress(req, res) {
+  const b = req.body;
+  const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+  const addr = {
+    label: clip(b.label, 40) || 'Home', recipientName: clip(b.recipientName, 120), phone: clip(b.phone, 25).replace(/[^\d+\s()-]/g, ''),
+    line1: clip(b.line1, 160), line2: clip(b.line2, 160), city: clip(b.city, 80),
+    stateRegion: clip(b.stateRegion, 80), postalCode: clip(b.postalCode, 20), country: clip(b.country, 80), isDefault: !!b.isDefault,
+  };
+  if (!addr.line1 || !addr.city || !addr.country) return res.status(400).json({ error: 'Address line 1, city and country are required' });
+  res.status(201).json({ address: await customerModel.addAddress(req.customer.id, addr) });
+}
+
+async function removeAddress(req, res) {
+  const gone = await customerModel.deleteAddress(req.customer.id, req.params.id);
+  if (!gone) return res.status(404).json({ error: 'Address not found' });
+  res.json({ message: 'Deleted' });
+}
+
+async function makeDefaultAddress(req, res) {
+  await customerModel.setDefaultAddress(req.customer.id, req.params.id);
+  res.json({ message: 'Default address updated' });
+}
+
+/** "My library": purchased digital books (fresh download links) + unlocked articles/podcasts. */
+async function library(req, res) {
+  const orders = (await orderModel.listForCustomer(req.customer.id))
+    .filter((o) => ['paid', 'fulfilled'].includes(o.status) && !o.dispute_status);
+  const books = [];
+  for (const o of orders) {
+    const items = await orderModel.getItems(o.id);
+    for (const it of items) {
+      if (it.item_type !== 'book' || !it.book_id) continue;
+      const { rows } = await query(`SELECT is_digital, digital_file_id FROM books WHERE id = $1`, [it.book_id]);
+      if (!rows[0] || !rows[0].is_digital || !rows[0].digital_file_id) continue;
+      const tok = await downloadTokenModel.ensureForOrderItem(it.id);
+      books.push({ title: it.title_snapshot, orderNumber: o.order_number, purchasedAt: o.created_at,
+        downloadUrl: tok ? `${config.siteUrl()}/api/downloads/${tok.token}` : null });
+    }
+  }
+  const content = await contentAccessModel.listLibrary(req.customer.id);
+  res.json({ books, content });
+}
+
+module.exports = { register, login, me, updateProfile, listAddresses, addAddress, removeAddress, makeDefaultAddress, library };

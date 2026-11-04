@@ -78,3 +78,55 @@ async function initAdminPage() {
   renderAdminSidebar(admin);
   return admin;
 }
+
+
+/* ============================================================
+   File uploads
+   With R2 storage the browser uploads DIRECTLY to Cloudflare using a presigned URL
+   (big videos never pass through our server). With local storage it posts to the server.
+   purpose: 'image' | 'gallery' | 'book' | 'podcast' | 'general'. It decides public vs private.
+   Usage:  const media = await uploadMedia(file, 'podcast', { onProgress: (pct) => ... });
+   ============================================================ */
+let _uploadCfg = null;
+async function getUploadConfig() {
+  if (!_uploadCfg) _uploadCfg = await api('/admin/media/config', { admin: true });
+  return _uploadCfg;
+}
+
+function putWithProgress(url, file, headers, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    Object.entries(headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('Upload to storage failed (' + xhr.status + '). Check the bucket CORS settings.')));
+    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and the bucket CORS settings.'));
+    xhr.send(file);
+  });
+}
+
+async function uploadMedia(file, purpose = 'general', { altText = '', onProgress } = {}) {
+  const cfg = await getUploadConfig();
+  if (cfg.maxUploadMb && file.size > cfg.maxUploadMb * 1024 * 1024) {
+    throw new Error(`"${file.name}" is larger than the ${cfg.maxUploadMb} MB limit`);
+  }
+  if (cfg.directUpload) {
+    const pre = await api('/admin/media/presign', { method: 'POST', admin: true,
+      body: { fileName: file.name, mimeType: file.type, size: file.size, purpose } });
+    await putWithProgress(pre.uploadUrl, file, pre.headers, onProgress);
+    const { media } = await api('/admin/media/complete', { method: 'POST', admin: true,
+      body: { key: pre.key, fileName: file.name, mimeType: file.type, altText, purpose } });
+    return media;
+  }
+  const fd = new FormData();
+  fd.append('purpose', purpose);
+  if (altText) fd.append('altText', altText);
+  fd.append('file', file);
+  const { media } = await api('/admin/media', { method: 'POST', admin: true, isForm: true, body: fd });
+  if (onProgress) onProgress(100);
+  return media;
+}
+
+/* Replaces every <span class="cur-code"> with the store currency (e.g. KES). */
+CONFIG_READY.then((c) => document.querySelectorAll('.cur-code').forEach((el) => { el.textContent = c.currency || STORE.currency; }));
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.cur-code').forEach((el) => { el.textContent = STORE.currency; }));

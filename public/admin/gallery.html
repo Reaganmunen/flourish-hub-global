@@ -185,8 +185,7 @@ async function uploadFiles(files) {
   for (const file of files) {
     status.textContent = `Uploading ${done + failed + 1} of ${files.length}...`;
     try {
-      const fd = new FormData(); fd.append('file', file);
-      const { media } = await api('/admin/media', { method: 'POST', admin: true, isForm: true, body: fd });
+      const media = await uploadMedia(file, 'gallery', { onProgress: (p) => { status.textContent = `Uploading ${done + failed + 1} of ${files.length}... ${p}%`; } });
       await api('/gallery', { method: 'POST', admin: true, body: { mediaId: media.id, ...meta } });
       done++;
     } catch (err) { failed++; toast(`Could not upload ${file.name}: ${err.message || 'error'}`, false); }

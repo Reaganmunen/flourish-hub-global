@@ -5,14 +5,15 @@ async function create(data) {
   const { rows } = await query(
     `INSERT INTO podcasts
        (title, slug, description, type, media_id, thumbnail_id, duration_seconds,
-        transcript, status, published_at, is_premium, price_cents, preview_media_id, uploaded_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        transcript, status, published_at, is_premium, price_cents, preview_media_id, uploaded_by, external_url)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
      RETURNING *`,
     [
       data.title, data.slug, data.description || null, data.type || 'audio',
       data.mediaId || null, data.thumbnailId || null, data.durationSeconds || null,
       data.transcript || null, data.status || 'draft', data.publishedAt || null,
       !!data.isPremium, data.priceCents ?? null, data.previewMediaId || null, data.uploadedBy || null,
+      data.externalUrl || null,
     ]
   );
   return rows[0];
@@ -26,6 +27,7 @@ async function update(id, data) {
     mediaId: 'media_id', thumbnailId: 'thumbnail_id', durationSeconds: 'duration_seconds',
     transcript: 'transcript', status: 'status', publishedAt: 'published_at',
     isPremium: 'is_premium', priceCents: 'price_cents', previewMediaId: 'preview_media_id',
+    externalUrl: 'external_url',
   };
   for (const [key, col] of Object.entries(map)) {
     if (data[key] !== undefined) {

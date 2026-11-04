@@ -24,6 +24,14 @@
       <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="stat-orders">-</div><div class="lbl">Recent orders</div></div></div>
     </div>
 
+    <div class="row g-3 mb-5">
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="stat-rev30">-</div><div class="lbl">Revenue, last 30 days</div><div class="sub" id="stat-rev-all"></div></div></div>
+      <div class="col-6 col-md-3"><a href="/admin/orders.html" style="text-decoration:none; color:inherit;"><div class="stat-card"><div class="num" id="stat-toship">-</div><div class="lbl">Parcels to ship</div></div></a></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="stat-paid">-</div><div class="lbl">Paid orders (all time)</div><div class="sub" id="stat-pending"></div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="stat-disputes">-</div><div class="lbl">Disputes / refunds</div></div></div>
+    </div>
+    <div id="top-items" class="mb-5"></div>
+
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h3 style="margin:0;">Recent orders</h3>
       <a href="/admin/orders.html" style="font-size:0.88rem; font-weight:600;">View all &rarr;</a>
@@ -53,12 +61,25 @@
   try { const { podcasts } = await api('/podcasts/manage' + qs({ pageSize: 200 }), { admin: true }); document.getElementById('stat-podcasts').textContent = podcasts.length; } catch (_) {}
 
   try {
+    const st = await api('/orders/manage/stats', { admin: true });
+    const cur = st.currency;
+    document.getElementById('stat-rev30').textContent = money(Number(st.revenue_30d_cents), cur);
+    document.getElementById('stat-rev-all').textContent = 'All time: ' + money(Number(st.revenue_cents), cur);
+    document.getElementById('stat-toship').textContent = st.to_ship;
+    document.getElementById('stat-paid').textContent = st.paid_orders;
+    document.getElementById('stat-pending').textContent = st.pending_recent + ' unpaid in last 2 days';
+    document.getElementById('stat-disputes').textContent = st.disputes;
+    if (st.top_items.length) document.getElementById('top-items').innerHTML = `<h3 style="margin-bottom:0.8rem;">Best sellers</h3><table class="table-folio"><thead><tr><th>Title</th><th>Sold</th><th>Revenue</th></tr></thead><tbody>${
+      st.top_items.map((t) => `<tr><td>${escapeHtml(t.title)}</td><td>${t.qty}</td><td>${money(Number(t.revenue_cents), cur)}</td></tr>`).join('')}</tbody></table>`;
+  } catch (_) {}
+
+  try {
     const { orders } = await api('/orders/manage' + qs({ pageSize: 8 }), { admin: true });
     document.getElementById('stat-orders').textContent = orders.length;
     document.getElementById('orders-body').innerHTML = orders.length ? orders.map((o) => `
       <tr>
         <td><a href="/admin/orders.html">${escapeHtml(o.order_number)}</a></td>
-        <td>${escapeHtml(o.guest_full_name || o.guest_email || 'Registered customer')}</td>
+        <td>${escapeHtml(o.customer_name || o.customer_email || 'Customer')}</td>
         <td><span class="status-pill status-${o.status}">${o.status}</span></td>
         <td>${money(o.total_cents, o.currency)}</td>
         <td>${formatDate(o.created_at)}</td>

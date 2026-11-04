@@ -1,7 +1,7 @@
 // src/middleware/rateLimit.js
-// Tiny in-memory limiter for public forms, so the contact form cannot be used
-// to flood the database. Per process; fine for a single server.
-function rateLimit({ windowMs = 10 * 60 * 1000, max = 6 } = {}) {
+// Small in-memory limiter. Each rateLimit() call has its own counters. Per process,
+// which is fine for a single server instance. (Needs app.set('trust proxy', ...) behind a proxy.)
+function rateLimit({ windowMs = 10 * 60 * 1000, max = 6, message = 'Too many requests. Please try again in a few minutes.' } = {}) {
   const hits = new Map();
   setInterval(() => {
     const now = Date.now();
@@ -12,16 +12,10 @@ function rateLimit({ windowMs = 10 * 60 * 1000, max = 6 } = {}) {
     const key = req.ip || 'unknown';
     const now = Date.now();
     const entry = hits.get(key);
-    if (!entry || entry.reset <= now) {
-      hits.set(key, { count: 1, reset: now + windowMs });
-      return next();
-    }
+    if (!entry || entry.reset <= now) { hits.set(key, { count: 1, reset: now + windowMs }); return next(); }
     entry.count += 1;
-    if (entry.count > max) {
-      return res.status(429).json({ error: 'Too many submissions. Please try again in a few minutes.' });
-    }
+    if (entry.count > max) return res.status(429).json({ error: message });
     next();
   };
 }
-
 module.exports = { rateLimit };

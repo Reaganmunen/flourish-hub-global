@@ -229,7 +229,7 @@ function bookCard(book) {
       </div>
       <h3>${escapeHtml(book.title)}</h3>
       <div class="by-line">${escapeHtml(book.book_author_name || '')}</div>
-      <div class="price">${money(book.price_cents, book.currency)}</div>
+      <div class="price">${bookPriceLabel(book)}</div>
     </a>`;
 }
 

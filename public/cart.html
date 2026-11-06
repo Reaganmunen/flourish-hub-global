@@ -103,14 +103,14 @@ function renderCart() {
         <img src="${escapeHtml(it.image || PLACEHOLDER_COVER)}" alt="" style="width:64px; height:96px; object-fit:cover; border:1px solid var(--border);">
         <div class="flex-grow-1">
           <h4 style="margin-bottom:0.2rem;">${escapeHtml(it.title)}</h4>
-          <div class="text-muted-folio" style="font-size:0.85rem; text-transform:capitalize;">${it.itemType}${it.itemType === 'book' ? (it.needsShipping ? ' &middot; ships to you' : ' &middot; instant download') : ' &middot; instant access'}</div>
+          <div class="text-muted-folio" style="font-size:0.85rem; text-transform:capitalize;">${it.itemType}${it.itemType === 'book' ? (it.needsShipping ? ' &middot; Print edition, ships to you' : ' &middot; Digital edition, instant download') : ' &middot; instant access'}</div>
         </div>
-        ${it.itemType === 'book' ? `
+        ${it.itemType === 'book' && it.format !== 'digital' ? `
           <input type="number" min="1" max="99" value="${it.quantity}" class="form-control" aria-label="Quantity" style="width:70px; border-radius:3px; border:1px solid var(--border-2);"
-            onchange="setQuantity('${it.itemType}','${it.id}', parseInt(this.value, 10) || 1); renderCart();">
+            onchange="setQuantity('${it.itemType}','${it.id}', parseInt(this.value, 10) || 1, '${it.format || ''}'); renderCart();">
         ` : `<span class="text-muted-folio" style="font-size:0.85rem;">Qty 1</span>`}
         <strong style="min-width:80px; text-align:right;">${money(it.priceCents * it.quantity)}</strong>
-        <button class="btn-folio-ghost" aria-label="Remove from bag" onclick="removeFromCart('${it.itemType}','${it.id}'); renderCart();"><i class="bi bi-trash3"></i></button>
+        <button class="btn-folio-ghost" aria-label="Remove from bag" onclick="removeFromCart('${it.itemType}','${it.id}','${it.format || ''}'); renderCart();"><i class="bi bi-trash3"></i></button>
       </div>`).join('');
   }
 
@@ -203,7 +203,7 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
   const btn = document.getElementById('checkout-btn');
   btn.disabled = true; btn.textContent = 'Redirecting to payment…';
 
-  const payload = { items: items.map((i) => ({ itemType: i.itemType, id: i.id, quantity: i.quantity })), turnstileToken };
+  const payload = { items: items.map((i) => ({ itemType: i.itemType, id: i.id, quantity: i.quantity, format: i.format || undefined })), turnstileToken };
   if (!customer) {
     payload.guestEmail = document.getElementById('ck-email').value;
     payload.guestFullName = document.getElementById('ck-name').value;

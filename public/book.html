@@ -40,7 +40,7 @@ function bookCardMini(book) {
       <div class="cover-wrap"><img src="${escapeHtml(book.cover_url || PLACEHOLDER_COVER)}" alt="${escapeHtml(book.title)}"></div>
       <h3>${escapeHtml(book.title)}</h3>
       <div class="by-line">${escapeHtml(book.book_author_name || '')}</div>
-      <div class="price">${money(book.price_cents, book.currency)}</div>
+      <div class="price">${bookPriceLabel(book)}</div>
     </a>`;
 }
 
@@ -51,10 +51,10 @@ async function load() {
     const { book, categories, tags } = await api(`/books/slug/${encodeURIComponent(slug)}`, { auth: false });
     document.getElementById('page-title').textContent = `${book.title} | FlourishHub`;
 
-    const format = book.is_digital && book.is_physical ? 'Print + digital' : (book.is_digital ? 'Digital edition' : 'Print edition');
-    const stockNote = (!book.is_digital || book.is_physical) && book.physical_stock_qty !== null
-      ? (book.physical_stock_qty > 0 ? `${book.physical_stock_qty} in stock` : 'Out of stock')
-      : '';
+    const editions = [];
+    if (book.is_digital) editions.push({ key: 'digital', label: 'Digital edition', note: 'PDF/EPUB, instant download', price: bookEditionPrice(book, 'digital') });
+    if (book.is_physical) editions.push({ key: 'physical', label: 'Print edition', note: 'Delivered to you', price: bookEditionPrice(book, 'physical') });
+    let selected = editions[0] || { key: 'physical', label: 'Print edition', price: book.price_cents };
 
     host.innerHTML = `
       <div class="row g-5">
@@ -70,11 +70,21 @@ async function load() {
           <h1>${escapeHtml(book.title)}</h1>
           ${book.subtitle ? `<p class="text-muted-folio fs-5" style="margin-top:-0.6rem;">${escapeHtml(book.subtitle)}</p>` : ''}
           <p class="text-muted-folio">by <strong style="color:var(--ink);">${escapeHtml(book.book_author_name || 'Unknown')}</strong></p>
+          ${editions.length > 1 ? `
+            <div class="d-flex gap-2 flex-wrap my-3" id="edition-picker" role="radiogroup" aria-label="Choose an edition">
+              ${editions.map((e) => `
+                <label class="edition-option" data-key="${e.key}" style="cursor:pointer; border:1px solid var(--border-2); border-radius:3px; padding:0.7rem 1rem; min-width:170px;">
+                  <input type="radio" name="edition" value="${e.key}" class="d-none">
+                  <div style="font-weight:600;">${e.label}</div>
+                  <div class="price" style="font-size:1.15rem;">${money(e.price, book.currency)}</div>
+                  <div class="text-muted-folio" style="font-size:0.78rem;">${e.note}</div>
+                </label>`).join('')}
+            </div>` : ''}
           <div class="d-flex align-items-center gap-3 my-3">
-            <span class="price" style="font-size:1.6rem;">${money(book.price_cents, book.currency)}</span>
-            <span class="badge-folio soft">${format}</span>
+            <span class="price" style="font-size:1.6rem;" id="price-now"></span>
+            <span class="badge-folio soft" id="format-badge"></span>
           </div>
-          ${stockNote ? `<p class="text-muted-folio" style="font-size:0.88rem;">${stockNote}</p>` : ''}
+          <p class="text-muted-folio" style="font-size:0.88rem;" id="stock-note"></p>
           <div class="d-flex gap-3 my-4">
             <button class="btn-folio btn-folio-primary" id="add-cart-btn">Add to bag</button>
             <button class="btn-folio btn-folio-outline" id="buy-now-btn">Buy now</button>
@@ -87,18 +97,36 @@ async function load() {
         </div>
       </div>`;
 
-    const outOfStock = stockNote === 'Out of stock';
     const addBtn = document.getElementById('add-cart-btn');
     const buyBtn = document.getElementById('buy-now-btn');
-    addBtn.disabled = outOfStock;
-    buyBtn.disabled = outOfStock;
-    if (outOfStock) addBtn.textContent = 'Out of stock';
 
-    // Limit the quantity to what is in stock for print-only titles.
-    const limitedStock = book.is_physical && !book.is_digital && book.physical_stock_qty !== null ? book.physical_stock_qty : null;
+    function refresh() {
+      document.getElementById('price-now').textContent = money(selected.price, book.currency);
+      document.getElementById('format-badge').textContent = selected.label;
+      const physical = selected.key === 'physical';
+      const stockLeft = physical ? book.physical_stock_qty : null;
+      const outOfStock = physical && stockLeft !== null && stockLeft <= 0;
+      document.getElementById('stock-note').textContent = physical && stockLeft !== null
+        ? (stockLeft > 0 ? `${stockLeft} in stock` : 'Out of stock') : '';
+      addBtn.disabled = outOfStock; buyBtn.disabled = outOfStock;
+      addBtn.textContent = outOfStock ? 'Out of stock' : 'Add to bag';
+      document.querySelectorAll('.edition-option').forEach((el) => {
+        const on = el.dataset.key === selected.key;
+        el.style.borderColor = on ? 'var(--ink)' : 'var(--border-2)';
+        el.style.boxShadow = on ? '0 0 0 1px var(--ink)' : 'none';
+      });
+    }
+    document.querySelectorAll('.edition-option').forEach((el) => el.addEventListener('click', () => {
+      selected = editions.find((e) => e.key === el.dataset.key) || selected;
+      refresh();
+    }));
+    refresh();
+
     const add = () => addToCart({
-      itemType: 'book', id: book.id, title: book.title, priceCents: book.price_cents,
-      image: book.cover_url, quantity: 1, maxQty: limitedStock, needsShipping: !!book.is_physical,
+      itemType: 'book', id: book.id, title: `${book.title} (${selected.key === 'digital' ? 'Digital' : 'Print'})`,
+      priceCents: selected.price, image: book.cover_url, quantity: 1,
+      maxQty: selected.key === 'physical' && book.physical_stock_qty !== null ? book.physical_stock_qty : null,
+      needsShipping: selected.key === 'physical', format: selected.key,
     });
     addBtn.addEventListener('click', add);
     buyBtn.addEventListener('click', () => { add(); window.location.href = '/cart.html'; });

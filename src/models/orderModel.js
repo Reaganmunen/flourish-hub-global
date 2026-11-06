@@ -158,9 +158,10 @@ async function listAll({ status, page = 1, pageSize = 30 } = {}) {
 
 /** Admin list with search + filters. Returns { orders, total }. */
 async function listAdmin({ status, q, fulfillment, kind, page = 1, pageSize = 30 } = {}) {
-  const cond = [];
+  // Admin only ever sees PAID orders (paid or fulfilled). Unpaid/pending/cancelled checkouts are hidden.
+  const cond = [`o.status IN ('paid','fulfilled')`];
   const params = [];
-  if (status) { params.push(status); cond.push(`o.status = $${params.length}`); }
+  if (status === 'paid' || status === 'fulfilled') { params.push(status); cond.push(`o.status = $${params.length}`); }
   if (q) {
     params.push(`%${q}%`);
     const n = params.length;

@@ -67,7 +67,6 @@
     document.getElementById('stat-rev-all').textContent = 'All time: ' + money(Number(st.revenue_cents), cur);
     document.getElementById('stat-toship').textContent = st.to_ship;
     document.getElementById('stat-paid').textContent = st.paid_orders;
-    document.getElementById('stat-pending').textContent = st.pending_recent + ' unpaid in last 2 days';
     document.getElementById('stat-disputes').textContent = st.disputes;
     if (st.top_items.length) document.getElementById('top-items').innerHTML = `<h3 style="margin-bottom:0.8rem;">Best sellers</h3><table class="table-folio"><thead><tr><th>Title</th><th>Sold</th><th>Revenue</th></tr></thead><tbody>${
       st.top_items.map((t) => `<tr><td>${escapeHtml(t.title)}</td><td>${t.qty}</td><td>${money(Number(t.revenue_cents), cur)}</td></tr>`).join('')}</tbody></table>`;

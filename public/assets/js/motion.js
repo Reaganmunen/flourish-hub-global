@@ -31,7 +31,7 @@
     el.classList.add('rv'); io.observe(el);
   }
   var STATIC = '.section-head, .panel, .locked-panel, .filter-block, .article-body, .stat-card, main h1, .container-folio > h1, .container-folio > p.text-muted-folio';
-  var ITEMS = '.row > .col-md-4, .form-folio > *, #article-detail > *, #podcast-detail > *, #book-detail .col-md-7 > *, #account-root > *, #lookup-result > *, .book-card, .content-row, #home-podcasts > *, #podcasts-list > *, .card-grid > *, tbody tr';
+  var ITEMS = '.row > .col-md-4, .form-folio > *, #article-detail > *, #podcast-detail > *, #book-detail .col-md-7 > *, #account-root > *, #lookup-result > *, .book-card, .content-row, #home-podcasts > *, #podcasts-list > *, .card-grid > *, .team-grid > *, .partner-grid > *, tbody tr';
   function scan(root) {
     if (reduce) return;
     root.querySelectorAll('.empty-state').forEach(function (el) { el.classList.toggle('is-loading', /^(loading|looking)/i.test(el.textContent.trim())); });

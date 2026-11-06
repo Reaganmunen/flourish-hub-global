@@ -4,7 +4,7 @@
    <footer id="site-footer"></footer> placeholders; this fills
    them in so the nav and footer only need to be maintained in one place.
    Set window.ACTIVE_NAV before this script runs to highlight the
-   current section. Keys: about, programmes, academy, impact, gallery,
+   current section. Keys: about, team, programmes, academy, impact, gallery,
    resources, articles, podcasts, shop, partner, contact.
    ============================================================ */
 
@@ -53,7 +53,9 @@ function renderHeader() {
         <span class="brand-text">FlourishHub<small>The Centre for Human Flourishing</small></span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Main">
-        ${link('/about.html', 'About Us', 'about')}
+        ${group('About', ['about', 'team'],
+          link('/about.html', 'About Us', 'about') +
+          link('/team.html', 'Our Team', 'team'))}
         ${group('Programmes', ['programmes', 'academy'],
           link('/programmes.html', 'Our Programmes', 'programmes') +
           link('/academy.html', 'Peace and Leadership Academy', 'academy'))}
@@ -134,6 +136,7 @@ function renderFooter() {
           <h5>About</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/about.html">About Us</a>
+            <a href="/team.html">Our Team</a>
             <a href="/programmes.html">Our Programmes</a>
             <a href="/academy.html">Peace and Leadership Academy</a>
             <a href="/impact.html">Impact &amp; Stories</a>

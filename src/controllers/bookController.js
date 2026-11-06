@@ -6,16 +6,54 @@ const config = require('../utils/config');
 // One store currency for the whole shop (STORE_CURRENCY). Showing the same value that checkout charges.
 const withCurrency = (b) => ({ ...b, currency: config.currency() });
 
+/**
+ * Validates the edition flags + per-edition prices and works out the headline price_cents
+ * (the lowest enabled price, used for "From ..." labels and sorting). Returns { error } or { fields }.
+ * `existing` is the stored book when updating, so a partial update still validates against the full picture.
+ */
+function resolveFormats(body, existing) {
+  const touched = ['isDigital', 'isPhysical', 'digitalPriceCents', 'physicalPriceCents', 'priceCents']
+    .some((k) => body[k] !== undefined);
+  if (existing && !touched) return { fields: {} };
+
+  const isDigital = body.isDigital !== undefined ? !!body.isDigital : !!existing?.is_digital;
+  const isPhysical = body.isPhysical !== undefined ? !!body.isPhysical : !!existing?.is_physical;
+  if (!isDigital && !isPhysical) return { error: 'Tick at least one edition: Digital or Physical' };
+
+  const num = (v, fallback) => {
+    const raw = v !== undefined ? v : fallback;
+    if (raw === null || raw === undefined || raw === '') return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : NaN;
+  };
+  const digital = isDigital ? num(body.digitalPriceCents, existing?.digital_price_cents ?? existing?.price_cents) : null;
+  const physical = isPhysical ? num(body.physicalPriceCents, existing?.physical_price_cents ?? existing?.price_cents) : null;
+  if (isDigital && (digital === null || Number.isNaN(digital))) return { error: 'Enter a price for the digital edition' };
+  if (isPhysical && (physical === null || Number.isNaN(physical))) return { error: 'Enter a price for the physical edition' };
+
+  const enabled = [digital, physical].filter((v) => v !== null);
+  return {
+    fields: {
+      isDigital, isPhysical,
+      digitalPriceCents: digital, physicalPriceCents: physical,
+      priceCents: Math.min(...enabled),
+    },
+  };
+}
+
 async function create(req, res) {
   const body = req.body;
   const slug = slugify(body.slug || body.title || '', { lower: true, strict: true });
   if (!slug) return res.status(400).json({ error: 'A title is required' });
   if (body.status === 'published' && !body.publishedAt) body.publishedAt = new Date();
 
+  const formats = resolveFormats(body, null);
+  if (formats.error) return res.status(400).json({ error: formats.error });
+
   const book = await bookModel.create({
     ...body,
+    ...formats.fields,
     slug,
-    priceCents: Number(body.priceCents),
     currency: config.currency(),
     createdBy: req.admin.id,
   });
@@ -34,7 +72,12 @@ async function update(req, res) {
     if (existing && !existing.published_at) body.publishedAt = new Date();
   }
 
-  const book = await bookModel.update(req.params.id, body);
+  const current = await bookModel.findById(req.params.id);
+  if (!current) return res.status(404).json({ error: 'Book not found' });
+  const formats = resolveFormats(body, current);
+  if (formats.error) return res.status(400).json({ error: formats.error });
+
+  const book = await bookModel.update(req.params.id, { ...body, ...formats.fields });
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
   if (body.categoryIds) await taxonomyModel.setCategories('book', book.id, body.categoryIds);

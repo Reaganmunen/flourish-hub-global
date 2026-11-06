@@ -54,8 +54,9 @@ async function markOrderPaid(order, { provider, reference, amountCents, currency
     for (const item of items) {
       if (item.item_type === 'book') {
         const book = item.book_id ? (await client.query(`SELECT * FROM books WHERE id = $1`, [item.book_id])).rows[0] : null;
-        const grantsDownload = book ? !!book.is_digital : !!item.is_digital;
-        const shipsPhysical = book ? !!book.is_physical : !item.is_digital;
+        // The edition the customer bought is stored on the order item.
+        const grantsDownload = !!item.is_digital;
+        const shipsPhysical = !item.is_digital;
         if (grantsDownload) await downloadTokenModel.create({ orderItemId: item.id }, client);
         if (shipsPhysical) {
           const upd = await client.query(
@@ -114,7 +115,7 @@ async function buildOrderLinks(order, items) {
   for (const item of items) {
     if (item.item_type === 'book' && item.book_id) {
       const { rows } = await query(`SELECT is_digital, digital_file_id FROM books WHERE id = $1`, [item.book_id]);
-      if (rows[0] && rows[0].is_digital && rows[0].digital_file_id) {
+      if (item.is_digital && rows[0] && rows[0].is_digital && rows[0].digital_file_id) {
         const tok = await downloadTokenModel.ensureForOrderItem(item.id);
         downloads.push({ itemId: item.id, title: item.title_snapshot, url: tok ? `${site}/api/downloads/${tok.token}` : null });
       }

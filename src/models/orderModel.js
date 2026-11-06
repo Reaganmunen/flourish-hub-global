@@ -117,9 +117,9 @@ async function listForCustomer(customerId) {
 
 const PHYS = `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.item_type = 'book' AND oi.is_digital = false)`;
 const DIGI = `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND (oi.item_type IN ('post','podcast')
-              OR (oi.item_type = 'book' AND EXISTS (SELECT 1 FROM books b WHERE b.id = oi.book_id AND b.is_digital))))`;
+              OR (oi.item_type = 'book' AND oi.is_digital = true)))`;
 
-/** Items that ship a physical parcel (print-only and print+digital books). */
+/** Items that ship a physical parcel (print editions of books). */
 function hasPhysical(items) { return items.some((i) => i.item_type === 'book' && !i.is_digital); }
 
 async function attachPayment(orderId, { provider, reference }) {

@@ -7,8 +7,8 @@ async function create(data) {
        (title, slug, subtitle, book_author_name, description, isbn,
         is_digital, is_physical, price_cents, currency, cover_image_id,
         digital_file_id, physical_stock_qty, weight_grams, status,
-        published_at, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+        published_at, created_by, digital_price_cents, physical_price_cents)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
      RETURNING *`,
     [
       data.title, data.slug, data.subtitle || null, data.bookAuthorName || null,
@@ -16,6 +16,7 @@ async function create(data) {
       data.priceCents, data.currency || 'USD', data.coverImageId || null,
       data.digitalFileId || null, data.physicalStockQty ?? null, data.weightGrams || null,
       data.status || 'draft', data.publishedAt || null, data.createdBy || null,
+      data.digitalPriceCents ?? null, data.physicalPriceCents ?? null,
     ]
   );
   return rows[0];
@@ -31,6 +32,7 @@ async function update(id, data) {
     coverImageId: 'cover_image_id', digitalFileId: 'digital_file_id',
     physicalStockQty: 'physical_stock_qty', weightGrams: 'weight_grams',
     status: 'status', publishedAt: 'published_at', slug: 'slug',
+    digitalPriceCents: 'digital_price_cents', physicalPriceCents: 'physical_price_cents',
   };
   for (const [key, col] of Object.entries(map)) {
     if (data[key] !== undefined) {

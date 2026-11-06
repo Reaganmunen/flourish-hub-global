@@ -32,10 +32,28 @@ async function resolveCartItem(cartItem) {
   if (itemType === 'book') {
     const book = await bookModel.findById(id);
     if (!book || book.status !== 'published') throw badItem(id);
-    if (book.is_physical && book.physical_stock_qty !== null && book.physical_stock_qty < quantity) {
+    // The customer picks an edition; the price for it always comes from the database.
+    let format = String(cartItem.format || '').toLowerCase();
+    if (!format) {
+      if (book.is_digital && !book.is_physical) format = 'digital';
+      else if (book.is_physical && !book.is_digital) format = 'physical';
+      else throw httpError(400, `Please choose Digital or Print for "${book.title}"`);
+    }
+    if (format !== 'digital' && format !== 'physical') throw badItem(id);
+    if (format === 'digital' && !book.is_digital) throw httpError(400, `"${book.title}" is not available as a digital edition`);
+    if (format === 'physical' && !book.is_physical) throw httpError(400, `"${book.title}" is not available as a print edition`);
+
+    const isDigital = format === 'digital';
+    const unitPriceCents = isDigital
+      ? (book.digital_price_cents ?? book.price_cents)
+      : (book.physical_price_cents ?? book.price_cents);
+    if (!isDigital && book.physical_stock_qty !== null && book.physical_stock_qty < quantity) {
       throw httpError(409, `"${book.title}" does not have enough stock`);
     }
-    return { itemType: 'book', bookId: book.id, titleSnapshot: book.title, unitPriceCents: book.price_cents, quantity, isDigital: book.is_digital && !book.is_physical };
+    return {
+      itemType: 'book', bookId: book.id, titleSnapshot: `${book.title} (${isDigital ? 'Digital' : 'Print'})`,
+      unitPriceCents, quantity: isDigital ? 1 : quantity, isDigital,
+    };
   }
   if (itemType === 'post') {
     const post = await postModel.findById(id);

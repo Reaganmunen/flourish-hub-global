@@ -116,6 +116,22 @@ function money(cents, currency) {
   if (cents === null || cents === undefined) return '';
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || STORE.currency }).format(cents / 100);
 }
+/** Price of one edition of a book, in cents (falls back to the headline price for older rows). */
+function bookEditionPrice(book, format) {
+  return format === 'digital'
+    ? (book.digital_price_cents ?? book.price_cents)
+    : (book.physical_price_cents ?? book.price_cents);
+}
+/** Shop-card price: one price, or "From X" when the digital and print prices differ. */
+function bookPriceLabel(book) {
+  const prices = [];
+  if (book.is_digital) prices.push(bookEditionPrice(book, 'digital'));
+  if (book.is_physical) prices.push(bookEditionPrice(book, 'physical'));
+  if (!prices.length) prices.push(book.price_cents);
+  const low = Math.min(...prices);
+  const differ = prices.some((p) => p !== low);
+  return (differ ? 'From ' : '') + money(low, book.currency);
+}
 function formatDate(d) {
   if (!d) return '';
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });

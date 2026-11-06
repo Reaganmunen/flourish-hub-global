@@ -122,7 +122,7 @@ async function library(req, res) {
   for (const o of orders) {
     const items = await orderModel.getItems(o.id);
     for (const it of items) {
-      if (it.item_type !== 'book' || !it.book_id) continue;
+      if (it.item_type !== 'book' || !it.book_id || !it.is_digital) continue;
       const { rows } = await query(`SELECT is_digital, digital_file_id FROM books WHERE id = $1`, [it.book_id]);
       if (!rows[0] || !rows[0].is_digital || !rows[0].digital_file_id) continue;
       const tok = await downloadTokenModel.ensureForOrderItem(it.id);

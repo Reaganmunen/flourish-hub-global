@@ -50,7 +50,7 @@ async function load() {
       <tr>
         <td><a href="/admin/book-form.html?id=${b.id}" style="color:var(--ink); font-weight:600;">${escapeHtml(b.title)}</a></td>
         <td class="text-muted-folio">${escapeHtml(b.book_author_name || '-')}</td>
-        <td>${money(b.price_cents, b.currency)}</td>
+        <td>${[b.is_digital ? 'Digital ' + money(b.digital_price_cents ?? b.price_cents, b.currency) : '', b.is_physical ? 'Print ' + money(b.physical_price_cents ?? b.price_cents, b.currency) : ''].filter(Boolean).join('<br>')}</td>
         <td class="text-muted-folio">${b.is_digital && b.is_physical ? 'Print + digital' : b.is_digital ? 'Digital' : 'Print'}</td>
         <td><span class="status-pill status-${b.status}">${b.status}</span></td>
         <td class="text-end">

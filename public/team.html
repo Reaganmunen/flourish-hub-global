@@ -53,7 +53,7 @@
    TEAM DATA. To add, remove or reorder someone, edit these lists only.
 
    People:   name, role, affiliation (optional), tagline (optional),
-             photo (optional, falls back to an avatar), bio (optional list
+             photo (optional), bio (optional list
              of paragraphs), linkedin / email (optional).
    Partners: name, blurb, logo, url (optional).
    Photos live in /assets/images/team/ (4:5 portrait crops look best).
@@ -88,7 +88,13 @@ const TEAM = [
     name: 'Moses Kibe',
     role: 'Strategic Advisor and Partner',
     affiliation: 'Bishop, Evergreen Centre, KAG Runyenjes',
-    photo: '' /* add e.g. '/assets/images/team/moses-kibe.jpg' when the photo is ready */
+    photo: '/assets/images/team/moses-kibe.jpg',
+    bio: [
+      'Moses Kibe holds various leadership responsibilities at the Ward and County levels, contributing to community development, civic engagement, and social transformation. He believes in servant leadership, people empowerment, and creating meaningful opportunities for positive change.',
+      'Academically, he holds an Advanced Diploma in Theology and is currently pursuing his undergraduate studies at Global University, continually developing his theological knowledge and leadership capacity.',
+      'As a husband and father, he values family, integrity, faith, and purposeful living.',
+      'His passion is to raise empowered believers, develop transformational leaders, and inspire people to arise, take dominion, and fulfill their God-given assignments.'
+    ]
   }
 ];
 
@@ -102,15 +108,10 @@ const PARTNERS = [
 ];
 
 /* ---------------------------- rendering ---------------------------- */
-const AVATAR = '<svg viewBox="0 0 120 150" role="img" aria-label="Photo coming soon" xmlns="http://www.w3.org/2000/svg">' +
-  '<rect width="120" height="150" fill="currentColor" opacity=".08"/>' +
-  '<circle cx="60" cy="58" r="23" fill="currentColor" opacity=".35"/>' +
-  '<path d="M16 150c0-30 19-50 44-50s44 20 44 50z" fill="currentColor" opacity=".35"/></svg>';
-
 function personCard(p) {
   const photo = p.photo
     ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}, ${escapeHtml(p.role)}" loading="lazy">`
-    : `<div class="team-avatar">${AVATAR}</div>`;
+    : '';
   const bio = (p.bio || []).map((t) => `<p>${escapeHtml(t)}</p>`).join('');
   const long = (p.bio || []).join(' ').length > 240;
   const links = [

@@ -16,13 +16,13 @@ const SITE = {
   fullName: 'FlourishHub | The Centre for Human Flourishing',
   tagline: 'Catalysing Human Flourishing. Unlocking Potential. Transforming Lives.',
   contact: {
-    email: '',
-    phone: '',
+    email: 'jackywegoki@flourishhubglobal.com',
+    phone: '+254 721 299 385',
     location: '',
     website: '',
   },
   social: {
-    // e.g. facebook: 'https://facebook.com/yourpage'
+    
     facebook: '',
     instagram: '',
     linkedin: '',

@@ -36,7 +36,7 @@
 <script>window.ACTIVE_NAV = 'podcasts';</script>
 <script src="/assets/js/main.js"></script>
 <script>
-const PLACEHOLDER_WIDE = 'https://placehold.co/500x375/f0f0f3/6b6f76?text=FlourishHub';
+const PLACEHOLDER_WIDE = THUMB_FALLBACK_SVG;
 const PAGE_SIZE = 9;
 let page = 1, type = '';
 
@@ -45,7 +45,7 @@ function card(pod) {
     <div class="col-sm-6 col-md-4">
       <a href="/podcast.html?slug=${encodeURIComponent(pod.slug)}" class="book-card">
         <div class="cover-wrap" style="aspect-ratio:4/3;">
-          <img src="${escapeHtml(pod.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(pod.title)}"><span class="play-chip"><i class="bi bi-${pod.type==='video'?'camera-video-fill':'headphones'}"></i></span>
+          <img src="${escapeHtml(pod.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(pod.title)}" onerror="thumbFallback(this)" onload="thumbCheck(this)"><span class="play-chip"><i class="bi bi-${pod.type==='video'?'camera-video-fill':'headphones'}"></i></span>
           <span class="badge-folio ${pod.is_premium ? 'premium' : 'soft'}">${pod.is_premium ? 'Members' : (pod.type === 'video' ? 'Video' : 'Audio')}</span>
         </div>
         <h3>${escapeHtml(pod.title)}</h3>

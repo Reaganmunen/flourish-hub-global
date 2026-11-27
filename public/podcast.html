@@ -22,7 +22,7 @@
 <script>window.ACTIVE_NAV = 'podcasts';</script>
 <script src="/assets/js/main.js"></script>
 <script>
-const PLACEHOLDER_WIDE = 'https://placehold.co/900x500/f0f0f3/6b6f76?text=FlourishHub';
+const PLACEHOLDER_WIDE = THUMB_FALLBACK_SVG;
 const slug = new URLSearchParams(location.search).get('slug');
 const accessToken = new URLSearchParams(location.search).get('access_token');
 
@@ -45,18 +45,36 @@ async function load() {
       ? `<video controls controlsList="nodownload" preload="metadata" style="width:100%; border:1px solid var(--border);" poster="${escapeHtml(podcast.thumbnail_url || PLACEHOLDER_WIDE)}" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></video>`
       : `<audio controls controlsList="nodownload" preload="metadata" style="width:100%;" ${playerSrc ? `src="${escapeHtml(playerSrc)}"` : ''}></audio>`;
 
-    // Free episodes can be a YouTube / Vimeo / Spotify embed instead of an uploaded file.
-    const embedHtml = podcast.embed_url
-      ? `<div style="position:relative; padding-top:${podcast.embed_url.includes('spotify') ? '0' : '56.25%'}; ${podcast.embed_url.includes('spotify') ? 'height:232px;' : ''}">
-           <iframe src="${escapeHtml(podcast.embed_url)}" title="${escapeHtml(podcast.title)}" loading="lazy" allowfullscreen
-             allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
-             style="${podcast.embed_url.includes('spotify') ? 'width:100%; height:232px;' : 'position:absolute; inset:0; width:100%; height:100%;'} border:0;"></iframe></div>`
-      : '';
+    // Free episodes can link to YouTube / Vimeo / Spotify. YouTube & Vimeo show as a link card
+    // (thumbnail + caption); clicking opens the video in a popup on this site, with a
+    // "Watch on YouTube" link as well. Spotify stays a small inline player.
+    const link = podcast.video_link;
+    const brand = link && link.provider === 'vimeo' ? 'Vimeo' : 'YouTube';
+    let linkHtml = '';
+    if (link && !podcast.locked) {
+      if (link.provider === 'spotify') {
+        linkHtml = `<iframe src="${escapeHtml(link.embedUrl)}" title="${escapeHtml(podcast.title)}" loading="lazy" allow="encrypted-media" style="width:100%; height:232px; border:0;"></iframe>`;
+      } else {
+        const thumb = podcast.thumbnail_url || link.thumbnailUrl || PLACEHOLDER_WIDE;
+        linkHtml = `
+          <div class="video-link-card">
+            <button type="button" class="video-link-thumb" id="open-video-btn" aria-label="Play: ${escapeHtml(podcast.title)}">
+              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(podcast.title)}" onerror="thumbFallback(this)" onload="thumbCheck(this)">
+              <span class="video-link-play"><i class="bi bi-play-fill"></i></span>
+            </button>
+            <div class="video-link-caption">
+              <div class="video-link-title">${escapeHtml(podcast.title)}</div>
+              <div class="video-link-actions">
+                <button type="button" class="btn-folio btn-folio-crimson" id="open-video-btn-2"><i class="bi bi-play-circle"></i> Watch here</button>
+                <a href="${escapeHtml(link.watchUrl)}" target="_blank" rel="noopener noreferrer" class="btn-folio btn-folio-outline"><i class="bi bi-box-arrow-up-right"></i> Watch on ${brand}</a>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
 
     let player;
-    if (embedHtml && !podcast.locked) {
-      player = embedHtml;
-    } else if (podcast.locked) {
+    if (podcast.locked) {
       player = `
         <div class="locked-panel">
           <div class="lock-icon"><i class="bi bi-lock"></i></div>
@@ -69,8 +87,11 @@ async function load() {
         </div>
         ${playerSrc ? `<p class="text-muted-folio" style="font-size:0.8rem; margin:1.2rem 0 0.4rem;">Preview clip</p>${playerHtml}` : ''}`;
     } else {
-      player = playerHtml;
+      // An episode can have the YouTube link card, an uploaded file, or both.
+      player = linkHtml + (playerSrc ? (linkHtml ? `<p class="text-muted-folio" style="font-size:0.8rem; margin:1.5rem 0 0.4rem;">Uploaded recording</p>` : '') + playerHtml : '');
     }
+    // The big banner image is redundant when the link card already shows the thumbnail.
+    const showBanner = !(linkHtml && link.provider !== 'spotify') && !(podcast.type === 'video' && playerSrc && !podcast.locked);
 
     host.innerHTML = `
       <div class="d-flex gap-2 mb-3 flex-wrap">
@@ -79,10 +100,15 @@ async function load() {
       </div>
       <h1>${escapeHtml(podcast.title)}</h1>
       <p class="text-muted-folio mb-4">${podcast.duration_seconds ? Math.round(podcast.duration_seconds / 60) + ' min \u00b7 ' : ''}${formatDate(podcast.published_at)}</p>
-      <img src="${escapeHtml(podcast.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(podcast.title)}" style="width:100%; border:1px solid var(--border); margin-bottom:1.5rem;">
+      ${showBanner ? `<img src="${escapeHtml(podcast.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(podcast.title)}" style="width:100%; border:1px solid var(--border); margin-bottom:1.5rem;">` : ''}
       ${player}
       <p style="color:var(--ink-soft); margin-top:1.8rem; white-space:pre-line;">${escapeHtml(podcast.description || '')}</p>
       ${podcast.transcript ? `<hr class="rule"><h3>Transcript</h3><p style="color:var(--ink-soft); white-space:pre-line;">${escapeHtml(podcast.transcript)}</p>` : ''}`;
+
+    if (linkHtml && link.provider !== 'spotify') {
+      const open = () => openVideoModal(link.embedUrl, podcast.title);
+      ['open-video-btn', 'open-video-btn-2'].forEach((i) => document.getElementById(i)?.addEventListener('click', open));
+    }
 
     const buyBtn = document.getElementById('buy-pod-btn');
     if (buyBtn) buyBtn.addEventListener('click', () => {
@@ -92,6 +118,30 @@ async function load() {
   } catch (e) {
     host.innerHTML = '<div class="empty-state">This episode could not be found.</div>';
   }
+}
+
+// Popup player: the iframe is only created on click (so nothing from YouTube loads until
+// the visitor asks for it) and removed on close so the video stops.
+function openVideoModal(embedUrl, title) {
+  let el = document.getElementById('video-modal');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'video-modal'; el.className = 'modal fade'; el.tabIndex = -1;
+    el.innerHTML = `<div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content" style="background:#000; border:0; border-radius:0;">
+      <button type="button" class="btn-close btn-close-white video-modal-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="ratio ratio-16x9" id="video-modal-body"></div></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('hidden.bs.modal', () => { document.getElementById('video-modal-body').innerHTML = ''; });
+  }
+  const sep = embedUrl.includes('?') ? '&' : '?';
+  const iframe = document.createElement('iframe');
+  iframe.src = `${embedUrl}${sep}autoplay=1&rel=0`;
+  iframe.title = title; iframe.allowFullscreen = true;
+  iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen';
+  iframe.style.border = '0';
+  const body = document.getElementById('video-modal-body');
+  body.innerHTML = ''; body.appendChild(iframe);
+  bootstrap.Modal.getOrCreateInstance(el).show();
 }
 load();
 </script>

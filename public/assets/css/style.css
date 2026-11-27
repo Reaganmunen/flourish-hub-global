@@ -1005,3 +1005,15 @@ body:has(#login-form)::before, body:has(#reg-form)::before, body:has(#lookup-for
 .ev-flags { color: var(--gray); font-size: 0.8rem; margin-top: 0.15rem; }
 .ev-kind-campaign { color: var(--crimson); font-weight: 600; }
 .ev-kind-event { color: var(--blue); font-weight: 600; }
+
+/* ---- Video link card (podcast episode page) ---- */
+.video-link-card { border:1px solid var(--border); background:var(--surface, #fff); }
+.video-link-thumb { position:relative; display:block; width:100%; padding:0; border:0; background:#000; aspect-ratio:16/9; cursor:pointer; overflow:hidden; }
+.video-link-thumb img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .6s var(--ease, ease), opacity .3s; }
+.video-link-thumb:hover img { transform:scale(1.04); opacity:.85; }
+.video-link-play { position:absolute; inset:0; margin:auto; width:72px; height:72px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; display:flex; align-items:center; justify-content:center; font-size:2.2rem; transition:background .3s, transform .3s; }
+.video-link-thumb:hover .video-link-play { background:var(--crimson, #b0123a); transform:scale(1.08); }
+.video-link-caption { padding:1rem 1.2rem 1.2rem; }
+.video-link-title { font-family:'Fraunces', serif; font-size:1.15rem; margin-bottom:.8rem; }
+.video-link-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
+.video-modal-close { position:absolute; top:-2.2rem; right:0; z-index:5; }

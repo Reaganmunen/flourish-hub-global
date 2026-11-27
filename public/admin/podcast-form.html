@@ -45,14 +45,15 @@
           <div class="mb-3">
             <label>Thumbnail image</label>
             <div id="thumb-preview" style="aspect-ratio:4/3; background:var(--surface); border:1px solid var(--border); margin-bottom:0.6rem; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-              <span class="text-muted-folio" style="font-size:0.8rem;">No thumbnail yet</span>
+              <span class="text-muted-folio" style="font-size:0.8rem; text-align:center; padding:0 .5rem;">No thumbnail uploaded. If you add a YouTube link, its own thumbnail is used.</span>
             </div>
             <input type="file" id="thumb-file" accept="image/*" class="form-control form-control-sm">
           </div>
-          <div class="mb-3"><label>Full episode file <span class="form-text-muted" id="media-name"></span></label><input type="file" id="media-file" accept="audio/*,video/mp4,video/webm,video/quicktime" class="form-control form-control-sm">
+          <div class="mb-3"><label>Upload the video/audio file itself <span class="form-text-muted" id="media-name"></span></label><input type="file" id="media-file" accept="audio/*,video/mp4,video/webm,video/quicktime" class="form-control form-control-sm">
             <div class="form-text-muted" style="font-size:0.78rem; margin-top:0.3rem;">Stored privately and streamed through short-lived links.</div></div>
-          <div class="mb-3" id="external-block"><label>&hellip;or paste a YouTube / Vimeo / Spotify link <span class="form-text-muted">(free episodes only, no upload needed)</span></label>
-            <input type="url" class="form-control form-control-sm" id="f-external" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div class="mb-3" id="external-block"><label>YouTube / Vimeo / Spotify link <span class="form-text-muted">(free episodes only)</span></label>
+            <input type="url" class="form-control form-control-sm" id="f-external" placeholder="https://www.youtube.com/watch?v=...">
+            <div class="form-text-muted" style="font-size:0.78rem; margin-top:0.3rem;">Shows on the site as a thumbnail + title card that plays the video in a popup, with a &ldquo;Watch on YouTube&rdquo; link. The YouTube thumbnail is used automatically unless you upload one above. You can use the link, an uploaded file, or both.</div></div>
           <div class="mb-3" id="preview-block" style="display:none;"><label>Preview / teaser clip <span class="form-text-muted" id="preview-name"></span></label><input type="file" id="preview-file" class="form-control form-control-sm"></div>
         </div>
       </div>
@@ -78,6 +79,23 @@ async function uploadFile(inputEl, purpose, altText = '') {
   const state = document.getElementById('save-state');
   return uploadMedia(inputEl.files[0], purpose, { altText, onProgress: (p) => { state.textContent = `Uploading ${inputEl.files[0].name}… ${p}%`; } });
 }
+
+// Show the YouTube video's own thumbnail as a preview when no thumbnail has been uploaded.
+function ytId(url) {
+  try {
+    const u = new URL(url); const h = u.hostname.replace(/^(www|m)\./, '');
+    if (h === 'youtu.be') return u.pathname.slice(1).split('/')[0];
+    if (h === 'youtube.com' || h === 'youtube-nocookie.com') return u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,20})/) || [])[1] || null;
+  } catch (_) {}
+  return null;
+}
+let uploadedThumbShown = false;
+function refreshYoutubeThumb() {
+  if (uploadedThumbShown || document.getElementById('thumb-file').files[0]) return;
+  const vid = ytId(document.getElementById('f-external').value.trim());
+  if (vid) document.getElementById('thumb-preview').innerHTML = `<img src="https://i.ytimg.com/vi/${vid}/hqdefault.jpg" style="width:100%; height:100%; object-fit:cover;"><span style="position:absolute; margin:.4rem; font-size:.7rem; background:#000a; color:#fff; padding:.1rem .4rem;">From YouTube</span>`;
+}
+document.getElementById('f-external').addEventListener('input', refreshYoutubeThumb);
 
 document.getElementById('f-premium').addEventListener('change', (e) => {
   document.getElementById('price-block').style.display = e.target.checked ? 'block' : 'none';
@@ -113,8 +131,9 @@ async function loadExisting() {
   document.getElementById('f-price').value = podcast.price_cents ? (podcast.price_cents / 100).toFixed(2) : '';
   thumbnailId = podcast.thumbnail_id; mediaId = podcast.media_id; previewMediaId = podcast.preview_media_id;
   if (podcast.thumbnail_url) {
+    uploadedThumbShown = true;
     document.getElementById('thumb-preview').innerHTML = `<img src="${podcast.thumbnail_url}" style="width:100%; height:100%; object-fit:cover;">`;
-  }
+  } else { refreshYoutubeThumb(); }
   if (mediaId) document.getElementById('media-name').textContent = '(uploaded)';
   if (previewMediaId) document.getElementById('preview-name').textContent = '(uploaded)';
   await loadTaxonomy((categories || []).map((c) => c.id), (tags || []).map((t) => t.id));

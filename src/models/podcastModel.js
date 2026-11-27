@@ -113,7 +113,7 @@ async function list({ type, status, isPremium, publishedOnly = false, page = 1, 
   const { rows } = await query(
     `SELECT p.id, p.title, p.slug, p.description, p.type, p.thumbnail_id,
             m3.file_url AS thumbnail_url, p.duration_seconds,
-            p.status, p.published_at, p.is_premium, p.price_cents, p.created_at
+            p.status, p.published_at, p.is_premium, p.price_cents, p.created_at, p.external_url
      FROM podcasts p
      LEFT JOIN media_library m3 ON m3.id = p.thumbnail_id
      ${where}

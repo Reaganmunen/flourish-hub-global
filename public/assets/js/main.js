@@ -259,3 +259,19 @@ document.addEventListener('DOMContentLoaded', () => {
   renderFooter();
   renderAnnouncement();
 });
+/* ---- Thumbnail fallback (used by podcast pages) ----
+   Tries other YouTube thumbnail sizes, then falls back to a local drawn placeholder (no external site). */
+const THUMB_FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#1b1d22"/><circle cx="8" cy="4.5" r="1.6" fill="none" stroke="#6b6f76" stroke-width=".18"/><path d="M7.5 3.9v1.2l1-.6z" fill="#6b6f76"/></svg>');
+function thumbFallback(img) {
+  const m = (img.src || '').match(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)([\w]+)\.jpg/);
+  const order = ['hqdefault', 'mqdefault', 'sddefault', 'maxresdefault', '0', '1', 'default'];
+  if (m) {
+    const tried = (img.dataset.tried || '').split(',').filter(Boolean);
+    tried.push(m[2]);
+    const next = order.find((n) => !tried.includes(n));
+    if (next) { img.dataset.tried = tried.join(','); img.src = `${m[1]}${next}.jpg`; return; }
+  }
+  img.onerror = null; img.src = THUMB_FALLBACK_SVG;
+}
+// A YouTube "not found" thumbnail can still load as a tiny 120x90 gray image; treat that as a failure too.
+function thumbCheck(img) { if (img.naturalWidth && img.naturalWidth <= 120 && /ytimg\.com\/vi\/[\w-]+\/(hq|mq|sd|maxres)default/.test(img.src)) thumbFallback(img); }

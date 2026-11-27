@@ -25,6 +25,22 @@ function toEmbedUrl(raw) {
   return null;
 }
 
+/**
+ * Describe a pasted external link as a "link card": provider, watch URL (opens on the
+ * provider's site), embed URL (for the on-site popup player) and, for YouTube, an
+ * auto thumbnail. Returns null when the link is missing/unsupported.
+ */
+function describeExternal(raw) {
+  const embedUrl = toEmbedUrl(raw);
+  if (!embedUrl) return null;
+  let m = embedUrl.match(/youtube-nocookie\.com\/embed\/([\w-]+)/);
+  if (m) return { provider: 'youtube', id: m[1], embedUrl, watchUrl: `https://www.youtube.com/watch?v=${m[1]}`, thumbnailUrl: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
+  m = embedUrl.match(/player\.vimeo\.com\/video\/(\d+)/);
+  if (m) return { provider: 'vimeo', id: m[1], embedUrl, watchUrl: `https://vimeo.com/${m[1]}`, thumbnailUrl: null };
+  if (embedUrl.includes('open.spotify.com')) return { provider: 'spotify', id: null, embedUrl, watchUrl: String(raw), thumbnailUrl: null };
+  return null;
+}
+
 /** Validates body.externalUrl in place. Returns an error string or null. */
 function checkExternal(body, isPremium) {
   if (body.externalUrl === undefined) return null;
@@ -119,9 +135,11 @@ async function getPublicBySlug(req, res) {
     payload.transcript = null;
     payload.locked = true;
     payload.embed_url = null;
+    payload.video_link = null;
   } else {
     payload.media_url = await playbackUrl(podcast.media_id);
     payload.embed_url = toEmbedUrl(podcast.external_url);
+    payload.video_link = describeExternal(podcast.external_url);
     payload.locked = false;
   }
   delete payload.preview_media_id;
@@ -150,7 +168,16 @@ async function listPublic(req, res) {
     page: Number(page) || 1,
     pageSize: Number(pageSize) || 20,
   });
-  res.json({ podcasts });
+  // Episodes that are just a YouTube link and have no uploaded thumbnail use YouTube's own.
+  // (Links are only allowed on free episodes, so nothing gated is exposed here.)
+  const out = podcasts.map(({ external_url, ...rest }) => {
+    if (!rest.thumbnail_url && !rest.is_premium) {
+      const d = describeExternal(external_url);
+      if (d && d.thumbnailUrl) rest.thumbnail_url = d.thumbnailUrl;
+    }
+    return rest;
+  });
+  res.json({ podcasts: out });
 }
 
 async function remove(req, res) {

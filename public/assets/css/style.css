@@ -1014,6 +1014,36 @@ body:has(#login-form)::before, body:has(#reg-form)::before, body:has(#lookup-for
 .video-link-play { position:absolute; inset:0; margin:auto; width:72px; height:72px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; display:flex; align-items:center; justify-content:center; font-size:2.2rem; transition:background .3s, transform .3s; }
 .video-link-thumb:hover .video-link-play { background:var(--crimson, #b0123a); transform:scale(1.08); }
 .video-link-caption { padding:1rem 1.2rem 1.2rem; }
-.video-link-title { font-family:'Fraunces', serif; font-size:1.15rem; margin-bottom:.8rem; }
+.video-link-title { font-size:1.15rem; margin-bottom:.8rem; }
 .video-link-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
 .video-modal-close { position:absolute; top:-2.2rem; right:0; z-index:5; }
+
+/* =====================================================================
+   Typography override: Maiandra GD everywhere + one uniform bold title size.
+   Font files go in /assets/fonts/ (see README.txt there).
+   To change the title size site-wide, edit --title-size below.
+   ===================================================================== */
+@font-face { font-family:'Maiandra GD'; font-style:normal; font-weight:400; font-display:swap;
+  src: local('Maiandra GD'), local('MaiandraGD-Regular'), url('/assets/fonts/MaiandraGD-Regular.woff2') format('woff2'); }
+@font-face { font-family:'Maiandra GD'; font-style:normal; font-weight:700; font-display:swap;
+  src: local('Maiandra GD Bold'), local('MaiandraGD-Bold'), url('/assets/fonts/MaiandraGD-Bold.woff2') format('woff2'); }
+@font-face { font-family:'Maiandra GD'; font-style:italic; font-weight:400; font-display:swap;
+  src: local('Maiandra GD Italic'), local('MaiandraGD-Italic'), url('/assets/fonts/MaiandraGD-Italic.woff2') format('woff2'); }
+
+:root {
+  --font-serif: 'Maiandra GD', Candara, 'Nunito Sans', 'Segoe UI', sans-serif;
+  --font-sans:  'Maiandra GD', Candara, 'Nunito Sans', 'Segoe UI', sans-serif;
+  --title-size: 1.5rem;
+}
+body, button, input, select, textarea { font-family: var(--font-sans); }
+
+/* Every title: same size, bold */
+h1, h2, h3, h4, h5, h6,
+.page-hero h1, .hero h1, .book-card h3, .feature-card h3, .content-row h3, .value-item h4,
+.ev-mini-title, .video-link-title, .section-head h2 {
+  font-family: var(--font-serif);
+  font-size: var(--title-size) !important;
+  font-weight: 700 !important;
+  line-height: 1.25;
+}
+.site-footer h5 { font-size: 0.95rem !important; }  /* footer column labels stay small */

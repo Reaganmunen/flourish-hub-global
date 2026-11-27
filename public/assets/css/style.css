@@ -1047,3 +1047,10 @@ h1, h2, h3, h4, h5, h6,
   line-height: 1.25;
 }
 .site-footer h5 { font-size: 0.95rem !important; }  /* footer column labels stay small */
+
+/* ---- Delegate call to action (event page) ---- */
+.ev-delegate { margin-top: 2.6rem; padding: 1.8rem; background: var(--surface); border-radius: var(--radius-md); scroll-margin-top: 110px; }
+.ev-delegate h2 { margin-bottom: .6rem; }
+.ev-delegate > p { color: var(--ink); margin-bottom: 1.4rem; }
+.ev-delegate .consent-row { display: flex; gap: 10px; align-items: flex-start; }
+.ev-delegate-done { margin: 0; padding: 1rem 0; font-size: 1.1rem; }

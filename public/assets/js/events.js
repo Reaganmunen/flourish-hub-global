@@ -214,6 +214,11 @@ async function initHomeEvents() {
   const rest = events.filter((e) => e !== lead && e.status === 'published').slice(0, 2);
   host.querySelector('[data-slot]').innerHTML =
     evFeatured(lead) + (rest.length ? `<div class="ev-more">${rest.map(evMini).join('')}</div>` : '');
+  const st = evState(lead);
+  const actions = host.querySelector('.ev-actions');
+  if (actions && st !== 'past' && st !== 'cancelled') {
+    actions.insertAdjacentHTML('beforeend', `<a href="${evUrl(lead)}#delegate" class="btn-folio btn-folio-crimson">Register as a delegate</a>`);
+  }
   host.hidden = false;
   startCountdowns(host);
 }

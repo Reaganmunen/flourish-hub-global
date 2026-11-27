@@ -72,9 +72,34 @@ function ticket(ev) {
       ${evFacts(ev)}
       ${note}
       ${cta}
+      ${(over || state === 'cancelled') ? '' : '<a href="#delegate" class="btn-folio btn-folio-crimson btn-folio-block">Register as a delegate</a>'}
       ${over ? '<a href="/events.html" class="btn-folio btn-folio-primary btn-folio-block">See upcoming events</a>' : ''}
       ${form}
     </div>`;
+}
+
+/* Delegate call to action: a short enquiry form that lands in the Enquiries admin (topic "Delegate: <event>"). */
+function delegateSection(ev) {
+  const state = evState(ev);
+  if (state === 'past' || state === 'cancelled') return '';
+  return `
+    <section class="ev-delegate" id="delegate">
+      <h2>Attending as a delegate?</h2>
+      <p>Register your interest or ask us a question. Our team will reply by email with the details and next steps.</p>
+      <form id="ev-delegate-form" class="form-folio" novalidate>
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="topic" value="${escapeHtml(('Delegate: ' + ev.title).slice(0, 120))}">
+        <div class="row g-3">
+          <div class="col-md-6"><label for="dg-name">Full name</label><input class="form-control" id="dg-name" name="name" required autocomplete="name"></div>
+          <div class="col-md-6"><label for="dg-org">Organization or institution</label><input class="form-control" id="dg-org" name="organization" autocomplete="organization"></div>
+          <div class="col-md-6"><label for="dg-email">Email</label><input type="email" class="form-control" id="dg-email" name="email" required autocomplete="email"></div>
+          <div class="col-md-6"><label for="dg-phone">Phone (optional)</label><input type="tel" class="form-control" id="dg-phone" name="phone" autocomplete="tel"></div>
+          <div class="col-12"><label for="dg-msg">Anything we should know? (optional)</label><textarea class="form-control" id="dg-msg" name="message" rows="3" placeholder="For example: number of people attending, or a question about the programme."></textarea></div>
+        </div>
+        <label class="consent-row" style="margin:1rem 0;"><input type="checkbox" name="consent" required> <span>I agree that FlourishHub may contact me about this event.</span></label>
+        <button class="btn-folio btn-folio-primary" type="submit">Register as a delegate</button>
+      </form>
+    </section>`;
 }
 
 async function render(ev) {
@@ -95,6 +120,7 @@ async function render(ev) {
       <div class="ev-detail-main">
         ${evPoster(ev)}
         <div class="ev-body">${paragraphs(ev.description)}</div>
+        ${delegateSection(ev)}
       </div>
       <aside class="ev-detail-side">${ticket(ev)}</aside>
     </div>
@@ -110,6 +136,19 @@ async function render(ev) {
     e.preventDefault();
     submitEnquiry(e.target, 'newsletter', { successMessage: 'Thank you. We will email you the details.' });
   });
+
+  const dform = document.getElementById('ev-delegate-form');
+  if (dform) dform.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.elements.name.value.trim()) { toast('Please enter your name', false); return; }
+    if (!f.elements.consent.checked) { toast('Please tick the box so we may contact you', false); return; }
+    // The server wants a short message; fill one in when the delegate leaves it blank.
+    if (f.elements.message.value.trim().length < 5) f.elements.message.value = 'Delegate registration request for ' + ev.title;
+    const ok = await submitEnquiry(f, 'contact', { successMessage: 'Thank you. We have your details and will email you shortly.' });
+    if (ok) f.innerHTML = '<p class="ev-delegate-done"><strong>Thank you.</strong> We have received your details and will email you the next steps.</p>';
+  });
+  if (location.hash === '#delegate') setTimeout(() => document.getElementById('delegate')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
 
   try {
     const { events } = await api('/events' + qs({ when: 'upcoming', pageSize: 6 }), { auth: false });

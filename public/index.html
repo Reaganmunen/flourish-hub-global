@@ -36,6 +36,14 @@
   </div>
 </section>
 
+<section class="container-folio section-pad" id="home-events" hidden>
+  <div class="section-head">
+    <h2>Coming up</h2>
+    <a href="/events.html" class="see-all">All events and campaigns</a>
+  </div>
+  <div data-slot></div>
+</section>
+
 <section class="container-folio section-pad">
   <div class="row g-5 align-items-center">
     <div class="col-lg-5">
@@ -165,6 +173,7 @@
 <script src="/assets/js/cart.js"></script>
 <script>window.ACTIVE_NAV = 'home';</script>
 <script src="/assets/js/main.js"></script>
+<script src="/assets/js/events.js"></script>
 <script>
 const PLACEHOLDER_COVER = 'https://placehold.co/400x600/f0f0f3/6b6f76?text=FlourishHub';
 const PLACEHOLDER_WIDE = 'https://placehold.co/500x375/f0f0f3/6b6f76?text=FlourishHub';
@@ -281,6 +290,8 @@ function podcastCard(pod) {
       : '<div class="empty-state">No episodes published yet.</div>';
   } catch (e) { document.getElementById('home-podcasts').innerHTML = '<div class="empty-state">Could not load podcasts.</div>'; }
 })();
+
+initHomeEvents();
 
 document.getElementById('newsletter-form').addEventListener('submit', (e) => {
   e.preventDefault();

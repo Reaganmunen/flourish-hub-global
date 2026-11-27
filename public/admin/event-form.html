@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">New event | FlourishHub Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-shell">
+  <aside id="admin-sidebar"></aside>
+  <main class="admin-main" style="max-width:920px;">
+    <div class="admin-topbar">
+      <div><a href="/admin/events.html" style="font-size:0.85rem;">&larr; Events &amp; campaigns</a><h1 style="font-size:1.7rem; margin:0.3rem 0 0;" id="form-heading">New event</h1></div>
+      <div class="d-flex gap-2">
+        <span class="text-muted-folio" id="save-state" style="font-size:0.85rem; align-self:center;"></span>
+        <button class="btn-folio btn-folio-primary" id="save-btn" type="button">Save</button>
+      </div>
+    </div>
+
+    <form id="ev-form" class="form-folio" onsubmit="return false;">
+      <div class="row g-4">
+        <div class="col-md-8">
+          <div class="mb-3"><label for="f-title">Title</label><input class="form-control" id="f-title" maxlength="160" autocomplete="off"></div>
+
+          <div class="mb-3">
+            <label for="f-summary">Short description <span class="form-text-muted">(shown on cards and in the announcement bar; <span id="summary-count">0</span>/280)</span></label>
+            <textarea class="form-control" id="f-summary" rows="2" maxlength="280"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label for="f-description">Full description</label>
+            <textarea class="form-control" id="f-description" rows="9" maxlength="8000"></textarea>
+            <div class="form-text-muted" style="margin-top:0.3rem;">Leave a blank line between paragraphs.</div>
+          </div>
+
+          <hr class="rule">
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6"><label for="f-start">Starts <span class="form-text-muted" id="start-hint"></span></label><input type="datetime-local" class="form-control" id="f-start"></div>
+            <div class="col-sm-6"><label for="f-end">Ends <span class="form-text-muted">(optional)</span></label><input type="datetime-local" class="form-control" id="f-end"></div>
+          </div>
+          <div class="mb-3">
+            <label for="f-tz">Time zone</label>
+            <select class="form-select" id="f-tz"></select>
+            <div class="form-text-muted" style="margin-top:0.3rem;">The times above are in this zone. Visitors see them in the same zone, so an event in Nairobi always shows Nairobi time.</div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-5">
+              <label for="f-format">Format</label>
+              <select class="form-select" id="f-format">
+                <option value="in_person">In person</option>
+                <option value="online">Online</option>
+                <option value="hybrid">In person and online</option>
+              </select>
+            </div>
+            <div class="col-sm-7"><label for="f-location">Location</label><input class="form-control" id="f-location" maxlength="200" placeholder="Venue and town, or the platform name"></div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="mb-3">
+            <label for="f-kind">Type</label>
+            <select class="form-select" id="f-kind">
+              <option value="event">Event</option>
+              <option value="campaign">Campaign</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="f-status">Status</label>
+            <select class="form-select" id="f-status">
+              <option value="draft">Draft (not visible)</option>
+              <option value="published">Published</option>
+              <option value="cancelled">Cancelled (stays visible, marked cancelled)</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label>Poster</label>
+            <div id="poster-preview" style="aspect-ratio:16/9; background:var(--surface); margin-bottom:0.6rem; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:var(--radius-md);">
+              <span class="text-muted-folio" style="font-size:0.8rem; text-align:center; padding:0 0.8rem;">No poster. The date is shown in large type instead.</span>
+            </div>
+            <input type="file" id="poster-file" accept="image/*" class="form-control form-control-sm">
+            <div class="form-text-muted" style="font-size:0.78rem; margin-top:0.3rem;">Wide images work best (16:9, such as 1600 × 900).</div>
+            <button type="button" class="btn-folio btn-folio-ghost btn-folio-sm" id="poster-remove" style="display:none; padding-left:0;">Remove poster</button>
+          </div>
+
+          <div class="mb-3"><label for="f-price">Cost</label><input class="form-control" id="f-price" maxlength="60" placeholder="Free, or KES 1,500"></div>
+
+          <div class="mb-3"><label for="f-cta-label">Button text</label><input class="form-control" id="f-cta-label" maxlength="40" placeholder="Reserve your spot"></div>
+          <div class="mb-3"><label for="f-cta-url">Button link</label><input class="form-control" id="f-cta-url" maxlength="500" placeholder="https://..."><div class="form-text-muted" style="font-size:0.78rem; margin-top:0.3rem;">Where people sign up or learn more. Leave empty to show only the details page.</div></div>
+
+          <hr class="rule" style="margin:1.4rem 0;">
+
+          <div class="mb-2 d-flex align-items-start gap-2">
+            <input type="checkbox" id="f-featured" class="form-check-input" style="margin-top:0.3rem;">
+            <label class="mb-0" for="f-featured">Feature this<span class="form-text-muted" style="display:block; font-weight:400;">Shown first on the Events page and the homepage.</span></label>
+          </div>
+          <div class="mb-2 d-flex align-items-start gap-2">
+            <input type="checkbox" id="f-announce" class="form-check-input" style="margin-top:0.3rem;">
+            <label class="mb-0" for="f-announce">Show in the announcement bar<span class="form-text-muted" style="display:block; font-weight:400;">A line above the menu on every page. Only published items appear.</span></label>
+          </div>
+          <div class="mb-3" id="announce-text-block" style="display:none;">
+            <label for="f-announce-text">Announcement text <span class="form-text-muted">(optional)</span></label>
+            <input class="form-control" id="f-announce-text" maxlength="140" placeholder="Uses the title and date if left empty">
+          </div>
+
+          <div class="mb-3"><label for="f-slug">Page address</label><input class="form-control" id="f-slug" maxlength="160" placeholder="Made from the title"></div>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>window.ACTIVE_ADMIN_NAV = 'events';</script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+let posterId = null;
+
+const ZONES = [
+  ['Africa/Nairobi', 'East Africa (Nairobi)'],
+  ['Africa/Lagos', 'West Africa (Lagos)'],
+  ['Africa/Johannesburg', 'South Africa (Johannesburg)'],
+  ['Europe/London', 'United Kingdom (London)'],
+  ['Asia/Dubai', 'Gulf (Dubai)'],
+  ['America/New_York', 'US Eastern (New York)'],
+  ['America/Chicago', 'US Central (Chicago)'],
+  ['America/Los_Angeles', 'US Pacific (Los Angeles)'],
+  ['UTC', 'UTC'],
+];
+const $ = (sel) => document.getElementById(sel);
+
+function fillZones(current) {
+  const zones = ZONES.some(([z]) => z === current) || !current ? ZONES : [[current, current], ...ZONES];
+  $('f-tz').innerHTML = zones.map(([z, label]) => `<option value="${escapeHtml(z)}">${escapeHtml(label)}</option>`).join('');
+  $('f-tz').value = current || 'Africa/Nairobi';
+}
+
+function syncKind() {
+  const campaign = $('f-kind').value === 'campaign';
+  const isNew = !id;
+  $('form-heading').textContent = (isNew ? 'New ' : 'Edit ') + (campaign ? 'campaign' : 'event');
+  $('start-hint').textContent = campaign ? '(leave empty for an ongoing campaign)' : '';
+  $('f-cta-label').placeholder = campaign ? 'Get involved' : 'Reserve your spot';
+}
+
+function showPoster(url) {
+  $('poster-preview').innerHTML = url
+    ? `<img src="${escapeHtml(url)}" alt="" style="width:100%; height:100%; object-fit:cover;">`
+    : '<span class="text-muted-folio" style="font-size:0.8rem; text-align:center; padding:0 0.8rem;">No poster. The date is shown in large type instead.</span>';
+  $('poster-remove').style.display = url ? 'inline-flex' : 'none';
+}
+
+$('f-kind').addEventListener('change', syncKind);
+$('f-summary').addEventListener('input', () => { $('summary-count').textContent = $('f-summary').value.length; });
+$('f-announce').addEventListener('change', () => { $('announce-text-block').style.display = $('f-announce').checked ? 'block' : 'none'; });
+$('poster-file').addEventListener('change', () => {
+  const file = $('poster-file').files[0];
+  if (file) showPoster(URL.createObjectURL(file));
+});
+$('poster-remove').addEventListener('click', () => { posterId = null; $('poster-file').value = ''; showPoster(''); });
+
+async function loadExisting() {
+  const { event: ev } = await api(`/events/manage/${id}`, { admin: true });
+  document.title = `Edit ${ev.title} | FlourishHub Admin`;
+  $('f-title').value = ev.title || '';
+  $('f-summary').value = ev.summary || '';
+  $('summary-count').textContent = (ev.summary || '').length;
+  $('f-description').value = ev.description || '';
+  $('f-start').value = ev.starts_local || '';
+  $('f-end').value = ev.ends_local || '';
+  fillZones(ev.timezone);
+  $('f-format').value = ev.format;
+  $('f-location').value = ev.location || '';
+  $('f-kind').value = ev.kind;
+  $('f-status').value = ev.status;
+  $('f-price').value = ev.price_label || '';
+  $('f-cta-label').value = ev.cta_label || '';
+  $('f-cta-url').value = ev.cta_url || '';
+  $('f-featured').checked = ev.is_featured;
+  $('f-announce').checked = ev.announce;
+  $('announce-text-block').style.display = ev.announce ? 'block' : 'none';
+  $('f-announce-text').value = ev.announce_text || '';
+  $('f-slug').value = ev.slug || '';
+  posterId = ev.featured_image_id || null;
+  showPoster(ev.image_url || '');
+  syncKind();
+}
+
+$('save-btn').addEventListener('click', async () => {
+  const btn = $('save-btn');
+  const state = $('save-state');
+
+  if (!$('f-title').value.trim()) { toast('Add a title so visitors know what this is.', false); $('f-title').focus(); return; }
+  if ($('f-kind').value === 'event' && !$('f-start').value) { toast('Add a start date and time for this event.', false); $('f-start').focus(); return; }
+
+  btn.disabled = true; state.textContent = 'Saving…';
+  try {
+    const file = $('poster-file').files[0];
+    if (file) {
+      const media = await uploadMedia(file, 'image', {
+        altText: 'Poster for ' + $('f-title').value.trim(),
+        onProgress: (p) => { state.textContent = `Uploading poster… ${p}%`; },
+      });
+      posterId = media.id;
+      $('poster-file').value = '';
+    }
+
+    const payload = {
+      title: $('f-title').value,
+      kind: $('f-kind').value,
+      status: $('f-status').value,
+      format: $('f-format').value,
+      summary: $('f-summary').value,
+      description: $('f-description').value,
+      startsAtLocal: $('f-start').value,
+      endsAtLocal: $('f-end').value,
+      timezone: $('f-tz').value,
+      location: $('f-location').value,
+      priceLabel: $('f-price').value,
+      ctaLabel: $('f-cta-label').value,
+      ctaUrl: $('f-cta-url').value,
+      featuredImageId: posterId,
+      isFeatured: $('f-featured').checked,
+      announce: $('f-announce').checked,
+      announceText: $('f-announce-text').value,
+      slug: $('f-slug').value,
+    };
+
+    if (id) {
+      const { event: saved } = await api(`/events/${id}`, { method: 'PUT', admin: true, body: payload });
+      $('f-slug').value = saved.slug;
+    } else {
+      const { event: created } = await api('/events', { method: 'POST', admin: true, body: payload });
+      window.location.href = `/admin/event-form.html?id=${created.id}`;
+      return;
+    }
+    // The announcement bar caches its answer for a few minutes per visitor; clear this browser's copy.
+    try { sessionStorage.removeItem('fh_announce'); } catch (_) {}
+    state.textContent = 'Saved just now';
+    toast('Saved');
+  } catch (e) {
+    toast(e.message || 'Could not save. Check your connection and try again.', false);
+    state.textContent = '';
+  } finally { btn.disabled = false; }
+});
+
+(async function () {
+  const admin = await initAdminPage();
+  if (!admin) return;
+  fillZones('Africa/Nairobi');
+  syncKind();
+  if (id) {
+    try { await loadExisting(); }
+    catch (e) { toast('Could not load this event. It may have been deleted.', false); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -873,3 +873,135 @@ body:has(#login-form)::before, body:has(#reg-form)::before, body:has(#lookup-for
 .partner-body h3 { font-size: 1.3rem; margin: 0 0 .5rem; }
 .partner-body p { margin: 0; color: var(--ink-soft); font-size: .93rem; line-height: 1.65; }
 @media (max-width: 620px) { .partner-card { grid-template-columns: 1fr; } .partner-logo, .partner-card > a { padding: 1.6rem; } }
+
+/* ============================================================
+   EVENTS & CAMPAIGNS
+   Solid colour only: no gradients, no resting shadows, no pill badges.
+   Events are cobalt, campaigns are crimson, so the two read apart at a glance.
+   ============================================================ */
+
+/* ---- Announcement bar (every public page) ---- */
+.announce-bar { background: var(--ink); color: #fff; font-size: 0.9rem; position: relative; }
+.announce-bar .announce-link { display: block; color: #fff; text-align: center; padding: 0.65rem 3.2rem; line-height: 1.45; }
+.announce-bar .announce-link:hover { color: #fff; }
+.announce-bar .announce-more { margin-left: 0.5rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.announce-bar .announce-close { position: absolute; right: 10px; top: 50%; translate: 0 -50%; background: none; border: 0; color: #c9cad1; padding: 8px; line-height: 1; cursor: pointer; }
+.announce-bar .announce-close:hover { color: #fff; }
+
+/* ---- Page head and filter ---- */
+.ev-head { padding: 4rem 24px 2.6rem; }
+.ev-head h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); max-width: 22ch; margin-bottom: 0.8rem; }
+.ev-head p { font-size: 1.1rem; color: var(--ink-soft); max-width: 56ch; margin: 0; }
+.ev-filter { display: flex; gap: 1.8rem; margin-top: 2rem; }
+.ev-filter button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.4rem 0; font: 600 0.95rem var(--font-sans); color: var(--gray); cursor: pointer; }
+.ev-filter button:hover { color: var(--ink); }
+.ev-filter button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+.ev-section { padding-top: 4.5rem; }
+.ev-section > h2 { margin-bottom: 2rem; }
+
+/* ---- Poster: the owner's image, or the date set in type on solid colour ---- */
+.ev-poster { aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: var(--radius-md); overflow: hidden; }
+.ev-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev-poster.is-type { background: var(--blue); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 6% 8%; }
+.ev-poster.is-type.is-campaign { background: var(--crimson); }
+.ev-poster-day { font-family: var(--font-serif); font-weight: 500; font-size: clamp(3rem, 8vw, 5.5rem); line-height: 0.95; }
+.ev-poster-month { font-family: var(--font-serif); font-size: clamp(1.1rem, 2.6vw, 1.7rem); margin-top: 0.3rem; }
+.ev-row-media, .ev-featured-media { display: block; }
+.ev-row-media .ev-poster, .ev-featured-media .ev-poster { transition: opacity 0.2s ease; }
+.ev-row-media:hover .ev-poster, .ev-featured-media:hover .ev-poster { opacity: 0.9; }
+
+/* ---- Date, time, place ---- */
+.ev-facts { margin: 0 0 1.1rem; display: grid; gap: 0.4rem; }
+.ev-facts > div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; font-size: 0.98rem; }
+.ev-facts dt { color: var(--gray); font-weight: 500; }
+.ev-facts dd { margin: 0; color: var(--ink); }
+
+.ev-summary { color: var(--ink-soft); max-width: 60ch; margin: 0 0 1.3rem; }
+.ev-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.9rem 1.4rem; }
+.ev-link { font-weight: 600; }
+.ev-cancelled { color: var(--crimson); font-weight: 700; margin: 0 0 1rem; }
+.ev-live { color: var(--blue); font-weight: 700; margin: 0 0 1rem; }
+.ev-over { color: var(--gray); margin: 0 0 1rem; }
+.ev-row.is-cancelled .ev-poster { opacity: 0.5; }
+
+/* Live countdown. Tabular figures so the numbers don't jitter as they tick. */
+.ev-count { margin: 0 0 1.2rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.ev-num { font-family: var(--font-serif); font-size: 1.45rem; font-weight: 500; color: var(--ink); }
+
+/* ---- Lead event ---- */
+.ev-featured { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.8rem; align-items: center; }
+.ev-featured h2, .ev-featured h3 {
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.1; margin: 0 0 1.2rem;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ev-featured h2 a, .ev-featured h3 a, .ev-row h3 a { color: var(--ink); }
+.ev-featured h2 a:hover, .ev-featured h3 a:hover, .ev-row h3 a:hover { color: var(--blue); }
+
+/* ---- Upcoming list ---- */
+.ev-list { display: flex; flex-direction: column; gap: 3.4rem; }
+.ev-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.2rem; align-items: start; }
+.ev-row h3 { font-size: 1.7rem; line-height: 1.15; margin: 0 0 1rem; }
+
+/* ---- Compact items (homepage, event page) ---- */
+.ev-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 2.4rem; margin-top: 3.2rem; }
+.ev-section > .ev-more { margin-top: 0; }
+.ev-mini { display: grid; grid-template-columns: 4.6rem 1fr; gap: 1.1rem; align-items: start; color: var(--ink); }
+.ev-mini:hover { color: var(--ink); }
+.ev-mini:hover .ev-mini-title { color: var(--blue); }
+.ev-mini-date { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.6rem 0.3rem; border-radius: var(--radius-md); background: var(--blue-wash); color: var(--blue); font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+.ev-mini-date.is-campaign { background: var(--crimson-wash); color: var(--crimson); }
+.ev-mini-day { font-family: var(--font-serif); font-size: 1.7rem; font-weight: 500; line-height: 1; }
+.ev-mini-title { display: block; font-family: var(--font-serif); font-size: 1.2rem; line-height: 1.25; font-weight: 500; margin-bottom: 0.25rem; }
+.ev-mini-meta { display: block; color: var(--gray); font-size: 0.9rem; }
+
+/* ---- Past events ---- */
+.ev-past { display: flex; flex-direction: column; }
+.ev-past-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: 1.5rem; padding: 0.85rem 0; color: var(--ink); }
+.ev-past-row:hover { color: var(--ink); }
+.ev-past-row:hover .ev-past-title { color: var(--blue); }
+.ev-past-date { color: var(--gray); }
+.ev-past-title { font-weight: 600; }
+.ev-past-place { color: var(--gray); text-align: right; }
+
+/* ---- Email signup strip ---- */
+.ev-signup { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.6rem 2.5rem; padding: 2.2rem; }
+.ev-signup h2 { font-size: 1.6rem; margin-bottom: 0.4rem; }
+.ev-signup p { margin: 0; max-width: 46ch; }
+.ev-signup-form { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.ev-signup-form .form-control { min-width: 240px; border: 1px solid var(--border-2); border-radius: var(--radius-sm); }
+
+/* ---- Single event page ---- */
+.ev-detail { padding-top: 2.4rem; padding-bottom: 1rem; }
+.ev-back { font-weight: 600; font-size: 0.92rem; color: var(--gray); }
+.ev-back:hover { color: var(--ink); }
+.ev-detail h1 { font-size: clamp(2rem, 4.6vw, 3rem); max-width: 22ch; margin: 1.2rem 0 0.9rem; }
+.ev-lede { font-size: 1.15rem; color: var(--ink-soft); max-width: 58ch; margin: 0 0 2.2rem; }
+.ev-detail-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 3rem; align-items: start; }
+.ev-detail-main .ev-poster { margin-bottom: 2rem; }
+.ev-body p { font-size: 1.06rem; line-height: 1.75; max-width: 66ch; margin: 0 0 1.1rem; }
+.ev-ticket { background: var(--surface); border-radius: var(--radius-md); padding: 1.6rem; }
+.ev-ticket .ev-facts > div { grid-template-columns: 4rem 1fr; }
+.ev-ticket .btn-folio-block + .ev-ticket-form, .ev-ticket .btn-folio-block + .btn-folio-block { margin-top: 0.8rem; }
+.ev-ticket-form { margin-top: 1.4rem; }
+.ev-ticket-form .form-control { margin-bottom: 0.7rem; }
+.ev-ticket-form label { font-weight: 500; color: var(--ink-soft); }
+@media (min-width: 992px) { .ev-ticket { position: sticky; top: 96px; } }
+
+@media (max-width: 900px) {
+  .ev-featured { grid-template-columns: 1fr; gap: 1.6rem; }
+  .ev-detail-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .ev-detail-side { order: -1; }
+}
+@media (max-width: 760px) {
+  .ev-row { grid-template-columns: 1fr; gap: 1.2rem; }
+  .ev-more { grid-template-columns: 1fr; }
+  .ev-past-row { grid-template-columns: 1fr; gap: 0.1rem; }
+  .ev-past-place { text-align: left; }
+  .ev-head { padding-top: 2.6rem; }
+}
+
+/* ---- Admin: what is being promoted, in the events table ---- */
+.ev-flags { color: var(--gray); font-size: 0.8rem; margin-top: 0.15rem; }
+.ev-kind-campaign { color: var(--crimson); font-weight: 600; }
+.ev-kind-event { color: var(--blue); font-weight: 600; }

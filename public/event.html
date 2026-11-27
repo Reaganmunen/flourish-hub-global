@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Event | FlourishHub</title>
+<meta name="description" id="page-desc" content="An upcoming FlourishHub event or campaign.">
+<meta property="og:type" content="website">
+<meta property="og:title" id="og-title" content="FlourishHub events">
+<meta property="og:description" id="og-desc" content="An upcoming FlourishHub event or campaign.">
+<meta property="og:image" id="og-image" content="">
+<link rel="icon" href="/assets/images/logo-flourishhub.jpeg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+<header id="site-header" class="site-header"></header>
+
+<main class="container-folio ev-detail" id="ev-detail">
+  <div class="empty-state">Loading…</div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/cart.js"></script>
+<script>window.ACTIVE_NAV = 'events';</script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/events.js"></script>
+<script>
+const slug = new URLSearchParams(location.search).get('slug');
+const host = document.getElementById('ev-detail');
+
+/* The description is plain text: a blank line starts a new paragraph, a single line break stays a line break. */
+function paragraphs(text) {
+  return String(text || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+}
+
+function notFound() {
+  document.title = 'Event not found | FlourishHub';
+  host.innerHTML = `
+    <div class="empty-state">
+      This event is no longer listed.<br>
+      <a href="/events.html">See current events and campaigns</a>
+    </div>`;
+}
+
+function ticket(ev) {
+  const state = evState(ev);
+  const over = state === 'past';
+  const note = over
+    ? '<p class="ev-over">This event has ended. See what is coming up next.</p>'
+    : evStatusLine(ev);
+
+  const cta = evCta(ev, 'btn-folio-primary btn-folio-block');
+  const form = (over || state === 'cancelled') ? '' : `
+    <form id="ev-detail-form" class="form-folio ev-ticket-form" novalidate>
+      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="topic" value="${escapeHtml(('Event details: ' + ev.title).slice(0, 120))}">
+      <label for="ev-email">${cta ? 'Prefer email? We will send you the details.' : 'Want the details by email?'}</label>
+      <input type="email" id="ev-email" name="email" required class="form-control" placeholder="you@email.com">
+      <button class="btn-folio ${cta ? 'btn-folio-outline' : 'btn-folio-primary'} btn-folio-block" type="submit">Send me the details</button>
+    </form>`;
+
+  return `
+    <div class="ev-ticket">
+      ${evCountdown(ev)}
+      ${evFacts(ev)}
+      ${note}
+      ${cta}
+      ${over ? '<a href="/events.html" class="btn-folio btn-folio-primary btn-folio-block">See upcoming events</a>' : ''}
+      ${form}
+    </div>`;
+}
+
+async function render(ev) {
+  const description = ev.summary || '';
+  document.title = `${ev.title} | FlourishHub`;
+  document.getElementById('page-title').textContent = `${ev.title} | FlourishHub`;
+  document.getElementById('page-desc').setAttribute('content', description);
+  document.getElementById('og-title').setAttribute('content', ev.title);
+  document.getElementById('og-desc').setAttribute('content', description);
+  if (ev.image_url) document.getElementById('og-image').setAttribute('content', new URL(ev.image_url, location.origin).href);
+  else document.getElementById('og-image').remove();
+
+  host.innerHTML = `
+    <a class="ev-back" href="/events.html">All events and campaigns</a>
+    <h1>${escapeHtml(ev.title)}</h1>
+    ${ev.summary ? `<p class="ev-lede">${escapeHtml(ev.summary)}</p>` : ''}
+    <div class="ev-detail-grid">
+      <div class="ev-detail-main">
+        ${evPoster(ev)}
+        <div class="ev-body">${paragraphs(ev.description)}</div>
+      </div>
+      <aside class="ev-detail-side">${ticket(ev)}</aside>
+    </div>
+    <section class="ev-section" id="ev-more" hidden>
+      <h2>Also coming up</h2>
+      <div class="ev-more" id="ev-more-list"></div>
+    </section>`;
+
+  startCountdowns(host);
+
+  const form = document.getElementById('ev-detail-form');
+  if (form) form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitEnquiry(e.target, 'newsletter', { successMessage: 'Thank you. We will email you the details.' });
+  });
+
+  try {
+    const { events } = await api('/events' + qs({ when: 'upcoming', pageSize: 6 }), { auth: false });
+    const others = events.filter((e) => e.id !== ev.id && e.status === 'published').slice(0, 2);
+    if (others.length) {
+      document.getElementById('ev-more-list').innerHTML = others.map(evMini).join('');
+      document.getElementById('ev-more').hidden = false;
+    }
+  } catch (_) { /* the rest of the page is already useful without this */ }
+}
+
+(async function load() {
+  if (!slug) return notFound();
+  try {
+    const { event } = await api('/events/slug/' + encodeURIComponent(slug), { auth: false });
+    await render(event);
+  } catch (e) {
+    if (e.status === 404) return notFound();
+    host.innerHTML = '<div class="empty-state">We could not load this page. Check your connection and refresh.</div>';
+  }
+})();
+</script>
+<script src="/assets/js/motion.js" defer></script>
+</body>
+</html>

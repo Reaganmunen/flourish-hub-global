@@ -21,6 +21,7 @@ router.use('/orders', require('./orderRoutes'));
 router.use('/downloads', require('./downloadRoutes'));
 router.use('/taxonomy', require('./taxonomyRoutes'));
 router.use('/gallery', require('./galleryRoutes'));
+router.use('/events', require('./eventRoutes'));
 router.use('/contact', require('./contactRoutes'));
 router.use('/files', require('./fileRoutes'));
 

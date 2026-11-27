@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Events &amp; campaigns | FlourishHub Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-shell">
+  <aside id="admin-sidebar"></aside>
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 style="font-size:1.7rem; margin-bottom:0.2rem;">Events &amp; campaigns</h1>
+        <p class="text-muted-folio" style="margin:0;">What visitors see on the Events page, the homepage and the announcement bar.</p>
+      </div>
+      <a href="/admin/event-form.html" class="btn-folio btn-folio-primary">+ New event or campaign</a>
+    </div>
+
+    <div class="ev-filter" id="tabs" role="group" aria-label="Show" style="margin:0 0 1.4rem;">
+      <button type="button" data-tab="upcoming" aria-pressed="true">Upcoming <span id="n-upcoming"></span></button>
+      <button type="button" data-tab="drafts" aria-pressed="false">Drafts <span id="n-drafts"></span></button>
+      <button type="button" data-tab="past" aria-pressed="false">Past <span id="n-past"></span></button>
+    </div>
+
+    <table class="table-folio">
+      <thead><tr><th>Title</th><th>Type</th><th>When</th><th>Where</th><th>Status</th><th></th></tr></thead>
+      <tbody id="ev-body"><tr><td colspan="6" class="text-muted-folio py-3">Loading…</td></tr></tbody>
+    </table>
+    <div class="pager" id="ev-pager"></div>
+  </main>
+</div>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script src="/assets/js/events.js"></script>
+<script>window.ACTIVE_ADMIN_NAV = 'events';</script>
+<script>
+const PAGE_SIZE = 30;
+let tab = 'upcoming', page = 1;
+
+const EMPTY = {
+  upcoming: 'Nothing is scheduled. <a href="/admin/event-form.html">Add the next event or campaign</a>.',
+  drafts: 'No drafts. Anything you save as a draft waits here until you publish it.',
+  past: 'No past events yet.',
+};
+const STATUS_LABEL = { draft: 'Draft', published: 'Published', cancelled: 'Cancelled' };
+
+function row(ev) {
+  const when = evWhen(ev);
+  const flags = [ev.is_featured && 'Featured', ev.announce && 'In announcement bar'].filter(Boolean).join(', ');
+  const viewable = ev.status !== 'draft';
+  return `
+    <tr>
+      <td>
+        <a href="/admin/event-form.html?id=${ev.id}" style="color:var(--ink); font-weight:600;">${escapeHtml(ev.title)}</a>
+        ${flags ? `<div class="ev-flags">${escapeHtml(flags)}</div>` : ''}
+      </td>
+      <td><span class="ev-kind-${ev.kind}">${ev.kind === 'campaign' ? 'Campaign' : 'Event'}</span></td>
+      <td>${escapeHtml(when.date)}${when.time ? `<div class="ev-flags">${escapeHtml(when.time)}</div>` : ''}</td>
+      <td class="text-muted-folio">${escapeHtml(evPlace(ev))}</td>
+      <td><span class="status-pill status-${ev.status}">${STATUS_LABEL[ev.status] || escapeHtml(ev.status)}</span></td>
+      <td class="text-end" style="white-space:nowrap;">
+        ${viewable ? `<a href="${evUrl(ev)}" target="_blank" rel="noopener" class="btn-folio btn-folio-ghost btn-folio-sm" title="View on the site" aria-label="View on the site"><i class="bi bi-box-arrow-up-right"></i></a>` : ''}
+        <a href="/admin/event-form.html?id=${ev.id}" class="btn-folio btn-folio-ghost btn-folio-sm" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></a>
+        <button class="btn-folio btn-folio-ghost btn-folio-sm" onclick="removeEvent(${ev.id})" title="Delete" aria-label="Delete"><i class="bi bi-trash text-crimson"></i></button>
+      </td>
+    </tr>`;
+}
+
+async function load() {
+  const body = document.getElementById('ev-body');
+  body.innerHTML = '<tr><td colspan="6" class="text-muted-folio py-3">Loading…</td></tr>';
+  try {
+    const { events, counts } = await api('/events/manage' + qs({ tab, page, pageSize: PAGE_SIZE }), { admin: true });
+    ['upcoming', 'drafts', 'past'].forEach((k) => { document.getElementById('n-' + k).textContent = `(${counts[k]})`; });
+    body.innerHTML = events.length
+      ? events.map(row).join('')
+      : `<tr><td colspan="6" class="text-muted-folio py-3">${EMPTY[tab]}</td></tr>`;
+
+    const pager = document.getElementById('ev-pager'); pager.innerHTML = '';
+    const prev = document.createElement('button'); prev.textContent = '← Previous'; prev.disabled = page <= 1; prev.onclick = () => { page--; load(); };
+    const next = document.createElement('button'); next.textContent = 'Next →'; next.disabled = events.length < PAGE_SIZE; next.onclick = () => { page++; load(); };
+    pager.append(prev, next);
+  } catch (e) {
+    body.innerHTML = '<tr><td colspan="6" class="text-muted-folio py-3">Could not load events. Check your connection and refresh the page.</td></tr>';
+  }
+}
+
+async function removeEvent(id) {
+  if (!confirm('Delete this? Its page will stop working and links people have shared will show "no longer listed".')) return;
+  try { await api(`/events/${id}`, { method: 'DELETE', admin: true }); toast('Deleted'); load(); }
+  catch (e) { toast(e.message || 'Could not delete. Try again.', false); }
+}
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  tab = btn.dataset.tab; page = 1;
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  load();
+});
+
+(async function () { const admin = await initAdminPage(); if (admin) load(); })();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
    them in so the nav and footer only need to be maintained in one place.
    Set window.ACTIVE_NAV before this script runs to highlight the
    current section. Keys: about, team, programmes, academy, impact, gallery,
-   resources, articles, podcasts, shop, partner, contact.
+   resources, articles, podcasts, events, shop, partner, contact.
    ============================================================ */
 
 /* Contact details shown on the Contact page and in the footer.
@@ -65,6 +65,7 @@ function renderHeader() {
         ${group('Resources', ['resources', 'articles', 'podcasts'],
           link('/articles.html', 'Articles and Guides', 'articles') +
           link('/podcasts.html', 'Podcasts', 'podcasts'))}
+        ${link('/events.html', 'Events', 'events')}
         ${link('/shop.html', 'Shop', 'shop')}
         ${link('/contact.html', 'Contact', 'contact')}
         <a href="/partner.html" class="nav-cta ${active === 'partner' ? 'active' : ''}">Partner With Us</a>
@@ -146,6 +147,7 @@ function renderFooter() {
           <h5>Get involved</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/partner.html">Partner With Us</a>
+            <a href="/events.html">Events and campaigns</a>
             <a href="/articles.html">Resources</a>
             <a href="/podcasts.html">Podcasts</a>
             <a href="/gallery.html">Gallery</a>
@@ -201,7 +203,59 @@ async function submitEnquiry(formEl, source, { successMessage, resetOnSuccess = 
   }
 }
 
+/* ============================================================
+   Announcement bar
+   One line above the header promoting the event or campaign the owner switched on
+   with "Show in the announcement bar". The last answer is kept for 5 minutes in
+   sessionStorage so the bar paints at once on the next page instead of popping in.
+   A visitor who closes it doesn't see that announcement again this session.
+   Skipped on the checkout, cart and sign-in pages so it never competes with a purchase.
+   ============================================================ */
+const ANNOUNCE_SKIP = ['/cart.html', '/checkout-success.html', '/checkout-cancel.html', '/login.html', '/register.html'];
+
+function paintAnnouncement(ev) {
+  const header = document.getElementById('site-header');
+  const existing = document.querySelector('.announce-bar');
+  if (existing) existing.remove();
+  if (!header || !ev) return;
+  try { if (sessionStorage.getItem('fh_announce_closed') === String(ev.id)) return; } catch (_) {}
+
+  let text = ev.announce_text;
+  if (!text) {
+    let when = '';
+    if (ev.starts_at) {
+      try { when = ', ' + new Intl.DateTimeFormat('en-GB', { timeZone: ev.timezone, day: 'numeric', month: 'long' }).format(new Date(ev.starts_at)); } catch (_) {}
+    }
+    text = ev.title + when;
+  }
+
+  const bar = document.createElement('div');
+  bar.className = 'announce-bar';
+  bar.innerHTML = `
+    <a class="announce-link" href="/event.html?slug=${encodeURIComponent(ev.slug)}">${escapeHtml(text)}<span class="announce-more">Find out more</span></a>
+    <button type="button" class="announce-close" aria-label="Dismiss announcement"><i class="bi bi-x-lg"></i></button>`;
+  bar.querySelector('.announce-close').addEventListener('click', () => {
+    try { sessionStorage.setItem('fh_announce_closed', String(ev.id)); } catch (_) {}
+    bar.remove();
+  });
+  header.parentNode.insertBefore(bar, header);
+}
+
+async function renderAnnouncement() {
+  if (ANNOUNCE_SKIP.includes(location.pathname)) return;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('fh_announce') || 'null');
+    if (cached && Date.now() - cached.at < 5 * 60 * 1000) { paintAnnouncement(cached.event); return; }
+  } catch (_) {}
+  try {
+    const { event } = await api('/events/announcement', { auth: false });
+    try { sessionStorage.setItem('fh_announce', JSON.stringify({ at: Date.now(), event })); } catch (_) {}
+    paintAnnouncement(event);
+  } catch (_) { /* no bar is better than a broken page */ }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   renderHeader();
   renderFooter();
+  renderAnnouncement();
 });

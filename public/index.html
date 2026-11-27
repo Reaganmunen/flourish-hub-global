@@ -6,168 +6,176 @@
 <title>FlourishHub | The Centre for Human Flourishing</title>
 <meta name="description" content="FlourishHub catalyses human flourishing through peace and leadership development, women and girls’ empowerment, youth mentorship, life skills, coaching, counselling and community partnerships.">
 <link rel="icon" href="/assets/images/logo-flourishhub.jpeg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <link href="/assets/css/style.css" rel="stylesheet">
+<link href="/assets/css/home.css" rel="stylesheet">
 </head>
 <body>
+<div class="h-announce">New episodes, books and events from FlourishHub. <a href="/events.html">See what&rsquo;s on</a></div>
 <header id="site-header" class="site-header"></header>
 
-<section class="hero">
-  <div class="hero-slides" id="hero-slides" aria-hidden="true"></div>
-  <div class="hero-ctrl"><button class="circ-btn" id="hs-prev" aria-label="Previous slide"><i class="bi bi-chevron-left"></i></button><div class="hs-dots" id="hs-dots"></div><button class="circ-btn" id="hs-next" aria-label="Next slide"><i class="bi bi-chevron-right"></i></button></div>
-  <div class="container-folio hero-grid">
-    <div>
-      <h1>Human Flourishing starts with understanding people&rsquo;s desire to flourish.</h1>
-      <p class="lede">We equip people to grow with purpose, lead with integrity, build peace and create meaningful impact.</p>
-      <p class="text-muted-folio" style="max-width:56ch; margin-bottom:1.8rem;">FlourishHub is The Centre for Human Flourishing, a people-centred platform advancing personal growth, leadership, peacebuilding, well-being and community empowerment. Through practical learning, coaching, mentorship and partnerships, we help individuals and communities move from survival to possibility and from potential to purposeful action.</p>
-      <div class="d-flex gap-3 flex-wrap">
-        <a href="/programmes.html" class="btn-folio btn-folio-primary"><i class="bi bi-compass"></i> Explore Our Programmes</a>
-        <a href="/partner.html" class="btn-folio btn-folio-outline"><i class="bi bi-people"></i> Partner With FlourishHub</a>
+<!-- HERO -->
+<section class="h-hero">
+  <div class="h-wrap h-hero-grid">
+    <div data-r="left">
+      <h1 class="home-h1">Grow. Lead. Build&nbsp;peace.</h1>
+      <p class="h-sub">FlourishHub is The Centre for Human Flourishing. We run coaching, mentorship and peace and leadership programmes for individuals, schools, communities and organizations.</p>
+      <div class="h-hero-cta">
+        <a href="/programmes.html" class="h-btn white">Explore our programmes <i class="bi bi-arrow-right"></i></a>
+        <a href="/partner.html" class="h-btn line-white">Partner with us</a>
       </div>
     </div>
-    <div class="hero-covers trio" id="hero-covers">
-      <img class="tall" src="/assets/images/jackylene-session.jpg" alt="Dr. Jackylene Wegoki Gitari leading a FlourishHub session with women in the community">
-      <img class="book-tile" src="/assets/images/book-cover-rise-and-flourish.jpeg" alt="Cover of Rise and Flourish by Jackylene Wegoki">
-      <img class="logo-tile" src="/assets/images/logo-flourishhub.jpeg" alt="FlourishHub logo">
+    <figure style="margin:0;" data-r="right">
+      <div class="h-hero-media"><img src="/assets/images/jackylene-session.jpg" alt="Dr. Jackylene Wegoki Gitari leading a FlourishHub session with women in the community" width="1280" height="720"></div>
+      <figcaption class="h-hero-cap">Dr. Jackylene Wegoki Gitari leading a session with women in the community.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- START HERE -->
+<section class="h-section">
+  <div class="h-wrap">
+    <div class="h-head" data-r><h2>Choose where to begin</h2></div>
+    <div class="h-tiles">
+      <a href="/articles.html" class="h-tile" data-r style="--d:0">
+        <img src="/assets/images/legend4.jpg" alt="A reader browsing a floor-to-ceiling bookshop" loading="lazy">
+        <div class="h-tile-body"><h3>Read and learn</h3><p>Articles and guides on growth, leadership and peace.</p><span class="h-link">Browse resources <i class="bi bi-arrow-right"></i></span></div>
+      </a>
+      <a href="/shop.html" class="h-tile" data-r style="--d:1">
+        <img src="/assets/images/legend2.jpg" alt="Stacked books beside a houseplant" loading="lazy">
+        <div class="h-tile-body"><h3>Shop the books</h3><p>Books by Dr. Jackylene Wegoki, including Rise and Flourish.</p><span class="h-link">Open the shop <i class="bi bi-arrow-right"></i></span></div>
+      </a>
+      <a href="/podcasts.html" class="h-tile" data-r style="--d:2">
+        <img src="/assets/images/legend1.jpg" alt="A long wooden bookshelf full of books" loading="lazy">
+        <div class="h-tile-body"><h3>Watch and listen</h3><p>Conversations, readings and audio essays, free and for members.</p><span class="h-link">See all episodes <i class="bi bi-arrow-right"></i></span></div>
+      </a>
     </div>
   </div>
 </section>
 
-<section class="container-folio section-pad" id="home-events" hidden>
-  <div class="section-head">
-    <h2>Coming up</h2>
-    <a href="/events.html" class="see-all">All events and campaigns</a>
-  </div>
+<!-- EVENTS (shown only when there is an upcoming event) -->
+<section class="h-wrap" id="home-events" hidden style="padding-bottom:var(--h-gap);">
+  <div class="h-head"><h2>Coming up</h2><a href="/events.html" class="h-link">All events and campaigns <i class="bi bi-arrow-right"></i></a></div>
   <div data-slot></div>
 </section>
 
-<section class="container-folio section-pad">
-  <div class="row g-5 align-items-center">
-    <div class="col-lg-5">
-      <span class="eyebrow">Welcome to FlourishHub</span>
-      <h2>Every person carries potential that can be nurtured.</h2>
-    </div>
-    <div class="col-lg-7 lead-copy">
-      <p>We believe every person carries potential that can be nurtured. With the right skills, support, relationships and opportunities, people can grow in confidence, strengthen their resilience and contribute to thriving families, workplaces and communities.</p>
-      <p>Our work brings together leadership development, peacebuilding, life skills, coaching and counselling, women and girls&rsquo; empowerment, youth development, and education and skills initiatives. We work with individuals, schools, communities and organizations to create practical pathways to flourishing.</p>
-    </div>
+<!-- LATEST EPISODE (filled from the podcasts API) -->
+<section class="h-section h-surface" id="home-episode-section" hidden>
+  <div class="h-wrap">
+    <div class="h-head" data-r><h2>Latest episode</h2><a href="/podcasts.html" class="h-link">All podcasts <i class="bi bi-arrow-right"></i></a></div>
+    <div id="home-episodes"></div>
   </div>
 </section>
 
-<section class="container-folio section-pad">
-  <div class="section-head">
-    <h2>Our focus areas</h2>
-    <a href="/programmes.html" class="see-all">All programmes <i class="bi bi-arrow-right"></i></a>
-  </div>
-  <div class="feature-grid">
-    <div class="feature-card">
-      <div class="icon-tile"><i class="bi bi-gender-female"></i></div>
-      <h3>Women and Girls&rsquo; Empowerment</h3>
-      <p>Supporting women and girls to strengthen their voice, confidence, skills, safety, leadership and economic participation.</p>
-      <div class="card-links"><a href="/programmes.html">Our programmes <i class="bi bi-arrow-right"></i></a></div>
+<!-- NEWSLETTER -->
+<section class="h-section h-news">
+  <div class="h-wrap h-news-grid">
+    <div data-r="left">
+      <h2>Get new episodes and resources by email.</h2>
+      <p>One short note when something new is published. Unsubscribe any time.</p>
+      <form id="newsletter-form" novalidate>
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="email" name="email" required placeholder="you@email.com" aria-label="Email address">
+        <button class="h-btn ink" type="submit">Subscribe</button>
+      </form>
     </div>
-    <div class="feature-card">
-      <div class="icon-tile"><i class="bi bi-stars"></i></div>
-      <h3>Children and Youth Development</h3>
-      <p>Creating opportunities for mentorship, life skills, learning support and responsible youth leadership.</p>
-      <div class="card-links"><a href="/programmes.html">Our programmes <i class="bi bi-arrow-right"></i></a></div>
-    </div>
-    <div class="feature-card">
-      <div class="icon-tile"><i class="bi bi-peace"></i></div>
-      <h3>Peace and Leadership</h3>
-      <p>Developing ethical, purposeful and peace-oriented leaders who communicate well, navigate differences and serve their communities.</p>
-      <div class="card-links"><a href="/academy.html">Discover the Academy <i class="bi bi-arrow-right"></i></a></div>
-    </div>
+    <div class="h-news-media" data-r="right"><img src="/assets/images/legend3.jpg" alt="A stack of well-read books" loading="lazy"></div>
   </div>
 </section>
 
-<section class="band-dark" style="margin-top:5rem;">
-  <div class="container-folio">
-    <div class="row g-5 align-items-center">
-      <div class="col-lg-7">
-        <span class="eyebrow">Our flagship initiative</span>
-        <h2 style="margin-bottom:1.2rem;">Peace and Leadership Academy</h2>
-        <p style="font-size:1.1rem; line-height:1.8;">Our flagship initiative develops leaders who understand that peace is not simply the absence of conflict. It is a capability built through dialogue, empathy, ethical leadership and constructive action.</p>
-        <p style="line-height:1.8;">Through the Peace Ambassadors Programme and Peace Clubs in schools and communities, we help turn peacebuilding principles into practical everyday leadership.</p>
-        <a href="/academy.html" class="btn-folio btn-folio-light mt-2"><i class="bi bi-arrow-right-circle"></i> Discover the Academy</a>
-      </div>
-      <div class="col-lg-5">
-        <ul class="check-list">
-          <li>Peacebuilding and constructive conflict engagement</li>
-          <li>Ethical, values-based and service-oriented leadership</li>
-          <li>Emotional intelligence, empathy and resilience</li>
-          <li>Communication, public speaking and dialogue</li>
-        </ul>
+<!-- ABOUT -->
+<section class="h-section h-about">
+  <div class="h-wrap h-about-grid">
+    <div class="h-about-media" data-r="left"><img src="/assets/images/author-jackylene-wegoki.jpeg" alt="Dr. Jackylene Wegoki Gitari, CEO and Lead Coach of FlourishHub" loading="lazy"></div>
+    <div data-r="right">
+      <h2>Meet Dr. Jackylene Wegoki Gitari</h2>
+      <p>CEO and Lead Coach of FlourishHub. An Executive Coach, Counsellor, Author and Peacebuilding Specialist with a Professional Doctorate in Peace and Conflict Resolution.</p>
+      <p>She leads FlourishHub&rsquo;s work to help people move from survival to possibility, and from potential to purposeful action.</p>
+      <div class="h-about-cta">
+        <a href="/about.html" class="h-btn ink">Read her story</a>
+        <a href="/team.html" class="h-btn" style="border-color:var(--ink); color:var(--ink);">Meet the team</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="container-folio section-pad">
-  <div class="section-head">
-    <h2>From the shop</h2>
-    <a href="/shop.html" class="see-all">See the full shop <i class="bi bi-arrow-right"></i></a>
-  </div>
-  <div class="card-grid" id="home-books"><div class="empty-state">Loading books...</div></div>
-</section>
-
-<section class="container-folio section-pad">
-  <div class="section-head">
-    <h2>Latest resources</h2>
-    <a href="/articles.html" class="see-all">All resources <i class="bi bi-arrow-right"></i></a>
-  </div>
-  <div id="home-posts"></div>
-</section>
-
-<section class="container-folio" style="padding-top:2rem;">
-  <div class="section-head">
-    <h2>Latest episodes</h2>
-    <a href="/podcasts.html" class="see-all">All podcasts <i class="bi bi-arrow-right"></i></a>
-  </div>
-  <div class="row g-4" id="home-podcasts"></div>
-</section>
-
-<section class="container-folio section-pad">
-  <div class="section-head">
-    <h2>Moments &amp; gallery</h2>
-    <div class="d-flex gap-2 align-items-center">
-      <a href="/gallery.html" class="see-all me-2">Open the gallery <i class="bi bi-arrow-right"></i></a>
-      <button class="circ-btn" id="g-prev" aria-label="Previous"><i class="bi bi-arrow-left"></i></button>
-      <button class="circ-btn" id="g-next" aria-label="Next"><i class="bi bi-arrow-right"></i></button>
-    </div>
-  </div>
-  <div class="gallery" id="gallery"><div class="empty-state" style="width:100%;">Loading...</div></div>
-</section>
-
-<section class="container-folio" style="padding:4rem 0 2rem;">
-  <div class="panel" style="text-align:center; padding:3.2rem 2rem;">
-    <h2 style="margin-bottom:1rem;">Let&rsquo;s create opportunities for people to flourish.</h2>
-    <p class="text-muted-folio" style="max-width:62ch; margin:0 auto 1.6rem;">Whether you are a school, organization, community group, funder, volunteer or individual seeking growth, there is a place to begin. Explore our programmes or contact us to discuss collaboration.</p>
-    <div class="d-flex gap-3 justify-content-center flex-wrap">
-      <a href="/programmes.html" class="btn-folio btn-folio-primary">Explore Our Programmes</a>
-      <a href="/contact.html" class="btn-folio btn-folio-outline">Contact FlourishHub</a>
+<!-- FOCUS AREAS -->
+<section class="h-section h-surface">
+  <div class="h-wrap">
+    <div class="h-head" data-r><h2>What we work on</h2><a href="/programmes.html" class="h-link">All programmes <i class="bi bi-arrow-right"></i></a></div>
+    <div class="h-focus">
+      <a href="/programmes.html" class="h-focus-row" data-r style="--d:0"><h3>Women and Girls&rsquo; Empowerment</h3><p>Strengthening voice, confidence, skills, safety, leadership and economic participation.</p><i class="bi bi-arrow-right go"></i></a>
+      <a href="/programmes.html" class="h-focus-row" data-r style="--d:1"><h3>Children and Youth Development</h3><p>Mentorship, life skills, learning support and responsible youth leadership.</p><i class="bi bi-arrow-right go"></i></a>
+      <a href="/academy.html" class="h-focus-row" data-r style="--d:2"><h3>Peace and Leadership</h3><p>Ethical, purposeful, peace-oriented leaders who communicate well and serve their communities.</p><i class="bi bi-arrow-right go"></i></a>
     </div>
   </div>
 </section>
 
-<section class="container-folio" style="padding:1rem 0 2rem;">
-  <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.5rem;">
-    <div class="d-flex gap-3 align-items-center"><div class="icon-tile mb-0"><i class="bi bi-envelope-heart-fill"></i></div><div>
-      <h3 style="margin-bottom:0.4rem;">Get a note when something new is published.</h3>
-      <p class="text-muted-folio" style="margin:0;">New resources, episodes and programme updates from FlourishHub. Unsubscribe any time.</p>
-    </div></div>
-    <form id="newsletter-form" class="d-flex gap-2 flex-wrap" novalidate>
-      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <input type="email" name="email" required class="form-control" placeholder="you@email.com" aria-label="Email address" style="min-width:240px; border-radius:3px; border:1px solid var(--border-2);">
-      <button class="btn-folio btn-folio-primary" type="submit"><i class="bi bi-send-fill"></i> Subscribe</button>
-    </form>
+<!-- ACADEMY -->
+<section class="h-section h-academy">
+  <div class="h-wrap h-academy-grid">
+    <div class="h-academy-media" data-r="left"><img src="/assets/images/jackylene-session.jpg" alt="Participants listening during a FlourishHub community session" loading="lazy"></div>
+    <div data-r="right">
+      <h2>Peace and Leadership Academy</h2>
+      <p>Peace is not simply the absence of conflict. It is a capability built through dialogue, empathy, ethical leadership and constructive action.</p>
+      <ul class="h-points">
+        <li>Peacebuilding and constructive conflict engagement</li>
+        <li>Ethical, values-based and service-oriented leadership</li>
+        <li>Emotional intelligence, empathy and resilience</li>
+        <li>Communication, public speaking and dialogue</li>
+      </ul>
+      <a href="/academy.html" class="h-btn white">Discover the Academy <i class="bi bi-arrow-right"></i></a>
+    </div>
   </div>
 </section>
 
-<footer id="site-footer" class="site-footer"></footer>
+<!-- SHOP -->
+<section class="h-section">
+  <div class="h-wrap">
+    <div class="h-head" data-r><h2>From the shop</h2><a href="/shop.html" class="h-link">See the full shop <i class="bi bi-arrow-right"></i></a></div>
+    <div class="h-books" id="home-books"><div class="empty-state">Loading books...</div></div>
+  </div>
+</section>
+
+<!-- RESOURCES -->
+<section class="h-section h-surface">
+  <div class="h-wrap">
+    <div class="h-head" data-r><h2>Latest resources</h2><a href="/articles.html" class="h-link">All resources <i class="bi bi-arrow-right"></i></a></div>
+    <div class="h-posts" id="home-posts"><div class="empty-state">Loading...</div></div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="h-section">
+  <div class="h-wrap">
+    <div class="h-head" data-r>
+      <h2>Moments from the field</h2>
+      <div class="h-gal-ctrl">
+        <a href="/gallery.html" class="h-link" style="margin-right:.8rem;">Open the gallery <i class="bi bi-arrow-right"></i></a>
+        <button class="h-circ" id="g-prev" aria-label="Previous"><i class="bi bi-arrow-left"></i></button>
+        <button class="h-circ" id="g-next" aria-label="Next"><i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+    <div class="h-gallery" id="gallery"><div class="empty-state" style="width:100%;">Loading...</div></div>
+  </div>
+</section>
+
+<!-- CLOSING CALL -->
+<section class="h-close">
+  <div class="h-close-bg" id="close-bg"><img src="/assets/images/legend1.jpg" alt="" loading="lazy"></div>
+  <div class="h-wrap">
+    <h2 data-r>Let&rsquo;s create opportunities for people to flourish.</h2>
+    <p data-r style="--d:1">Whether you are a school, organization, community group, funder, volunteer or an individual seeking growth, there is a place to begin.</p>
+    <div class="actions" data-r style="--d:2">
+      <a href="/programmes.html" class="h-btn white">Explore our programmes</a>
+      <a href="/contact.html" class="h-btn line-white">Contact FlourishHub</a>
+    </div>
+  </div>
+</section>
+
+<footer id="site-footer" class="site-footer" style="margin-top:0;"></footer>
 
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/cart.js"></script>
@@ -175,27 +183,31 @@
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/events.js"></script>
 <script>
-const PLACEHOLDER_COVER = 'https://placehold.co/400x600/f0f0f3/6b6f76?text=FlourishHub';
-const PLACEHOLDER_WIDE = 'https://placehold.co/500x375/f0f0f3/6b6f76?text=FlourishHub';
+const PLACEHOLDER_COVER = THUMB_FALLBACK_SVG;
+const PLACEHOLDER_WIDE = THUMB_FALLBACK_SVG;
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Background slideshow. Swap in programme photos whenever you have them:
-// just add or replace paths in this list.
-const SLIDES = ['/assets/images/legend1.jpg', '/assets/images/legend2.jpg', '/assets/images/legend3.jpg', '/assets/images/legend4.jpg'];
+/* Scroll reveal: elements marked data-r fade/slide in once. Re-run after dynamic content loads. */
+const revealIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+  es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+}, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }) : null;
+function observeReveals(root = document) {
+  root.querySelectorAll('[data-r]:not(.in)').forEach((el) => revealIO ? revealIO.observe(el) : el.classList.add('in'));
+}
+observeReveals();
 
-(function heroSlides() {
-  const box = document.getElementById('hero-slides'), dots = document.getElementById('hs-dots');
-  box.innerHTML = SLIDES.map((s) => `<div class="hs" style="background-image:url('${s}')"></div>`).join('');
-  dots.innerHTML = SLIDES.map((_, i) => `<button aria-label="Go to slide ${i + 1}"></button>`).join('');
-  const hs = [...box.children], ds = [...dots.children]; let i = -1, t;
-  function go(n) {
-    if (i >= 0) { hs[i].classList.remove('on'); ds[i].classList.remove('on'); }
-    i = (n + hs.length) % hs.length; hs[i].classList.add('on'); ds[i].classList.add('on');
-    clearInterval(t); t = setInterval(() => go(i + 1), 6500);
+/* Slow parallax on the closing photo */
+(function parallax() {
+  const sec = document.querySelector('.h-close'), bg = document.getElementById('close-bg');
+  if (!sec || !bg || REDUCE) return;
+  let tick = false;
+  function update() {
+    const r = sec.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) bg.style.transform = `translateY(${(r.top * -0.12).toFixed(1)}px)`;
+    tick = false;
   }
-  ds.forEach((d, n) => d.onclick = () => go(n));
-  document.getElementById('hs-prev').onclick = () => go(i - 1);
-  document.getElementById('hs-next').onclick = () => go(i + 1);
-  go(0);
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
 })();
 
 function galleryItem(x) {
@@ -203,7 +215,7 @@ function galleryItem(x) {
   const media = x.file_type === 'video'
     ? `<video src="${escapeHtml(x.file_url)}" muted preload="metadata" playsinline></video>`
     : `<img src="${escapeHtml(x.file_url)}" alt="${escapeHtml(x.alt_text || label || 'FlourishHub gallery photo')}" loading="lazy">`;
-  return `<figure class="g-item"><a href="/gallery.html" style="display:block; height:100%;">${media}</a>${label ? `<figcaption>${escapeHtml(label)}</figcaption>` : ''}</figure>`;
+  return `<figure class="h-gal-item" data-r><a href="/gallery.html" >${media}</a>${label ? `<figcaption>${escapeHtml(label)}</figcaption>` : ''}</figure>`;
 }
 
 (async function loadGallery() {
@@ -211,12 +223,13 @@ function galleryItem(x) {
   let items = [];
   try { ({ items } = await api('/gallery' + qs({ pageSize: 10 }), { auth: false })); } catch (_) {}
   if (!items.length) {
-    g.outerHTML = '<div class="gallery-empty"><i class="bi bi-images"></i>Photos and videos from our rallies, outreach events and partner activities will appear here.<br><a href="/gallery.html">Visit the gallery</a></div>';
+    g.outerHTML = '<div class="h-gal-empty">Photos and videos from our rallies, outreach events and partner activities will appear here.<br><a href="/gallery.html">Visit the gallery</a></div>';
     document.getElementById('g-prev').style.display = 'none';
     document.getElementById('g-next').style.display = 'none';
     return;
   }
   g.innerHTML = items.map(galleryItem).join('');
+  observeReveals(g);
   const step = () => g.clientWidth * 0.6;
   document.getElementById('g-prev').onclick = () => g.scrollBy({ left: -step(), behavior: 'smooth' });
   document.getElementById('g-next').onclick = () => g.scrollBy({ left: step(), behavior: 'smooth' });
@@ -228,44 +241,52 @@ function galleryItem(x) {
   setInterval(() => { if (hover || down || document.hidden) return; g.scrollLeft + g.clientWidth >= g.scrollWidth - 8 ? g.scrollTo({ left: 0, behavior: 'smooth' }) : g.scrollBy({ left: step(), behavior: 'smooth' }); }, 5000);
 })();
 
+
 function bookCard(book) {
   const cover = book.cover_url || PLACEHOLDER_COVER;
   return `
-    <a href="/book.html?slug=${encodeURIComponent(book.slug)}" class="book-card">
-      <div class="cover-wrap">
-        <img src="${escapeHtml(cover)}" alt="${escapeHtml(book.title)}">
-      </div>
+    <a href="/book.html?slug=${encodeURIComponent(book.slug)}" class="h-book" data-r>
+      <div class="cover"><img src="${escapeHtml(cover)}" alt="${escapeHtml(book.title)}" loading="lazy"></div>
       <h3>${escapeHtml(book.title)}</h3>
-      <div class="by-line">${escapeHtml(book.book_author_name || '')}</div>
+      <div class="by">${escapeHtml(book.book_author_name || '')}</div>
       <div class="price">${bookPriceLabel(book)}</div>
     </a>`;
 }
 
-function postRow(post) {
+function postCard(post) {
   return `
-    <a href="/article.html?slug=${encodeURIComponent(post.slug)}" class="content-row" style="text-decoration:none; color:inherit;">
-      <div class="thumb"><img src="${escapeHtml(post.featured_image_url || PLACEHOLDER_WIDE)}" alt=""></div>
-      <div>
-        ${post.is_premium ? '<span class="badge-folio premium mb-2">Members</span>' : ''}
-        <h3>${escapeHtml(post.title)}</h3>
-        <div class="meta">${formatDate(post.published_at || post.created_at)}</div>
-        <p class="excerpt">${escapeHtml(post.excerpt || '')}</p>
-      </div>
+    <a href="/article.html?slug=${encodeURIComponent(post.slug)}" class="h-post" data-r>
+      <div class="thumb"><img src="${escapeHtml(post.featured_image_url || PLACEHOLDER_WIDE)}" alt="" loading="lazy" onerror="thumbFallback(this)"></div>
+      ${post.is_premium ? '<span class="badge-folio premium mb-2">Members</span>' : ''}
+      <h3>${escapeHtml(post.title)}</h3>
+      <div class="meta">${formatDate(post.published_at || post.created_at)}</div>
+      <p>${escapeHtml(post.excerpt || '')}</p>
     </a>`;
 }
 
-function podcastCard(pod) {
+function episodeLead(pod) {
+  const url = `/podcast.html?slug=${encodeURIComponent(pod.slug)}`;
+  const verb = pod.type === 'video' ? 'Watch now' : 'Listen now';
   return `
-    <div class="col-md-4">
-      <a href="/podcast.html?slug=${encodeURIComponent(pod.slug)}" class="book-card">
-        <div class="cover-wrap" style="aspect-ratio:4/3;">
-          <img src="${escapeHtml(pod.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(pod.title)}"><span class="play-chip"><i class="bi bi-${pod.type === 'video' ? 'camera-video-fill' : 'headphones'}"></i></span>
-        </div>
-        ${pod.is_premium ? '<span class="badge-folio premium mb-1">Members</span>' : ''}
-        <h3>${escapeHtml(pod.title)}</h3>
-        <div class="by-line">${pod.type === 'video' ? 'Video episode' : 'Audio episode'}</div>
+    <div class="h-episode-grid">
+      <a href="${url}" class="h-ep-media" data-r="left" aria-label="${verb}: ${escapeHtml(pod.title)}">
+        <img src="${escapeHtml(pod.thumbnail_url || PLACEHOLDER_WIDE)}" alt="${escapeHtml(pod.title)}" onerror="thumbFallback(this)" onload="thumbCheck(this)">
+        <span class="h-ep-play"><i class="bi bi-play-fill"></i></span>
       </a>
+      <div class="h-ep-text" data-r="right">
+        <h3>${escapeHtml(pod.title)}</h3>
+        <p>${escapeHtml((pod.description || '').slice(0, 220))}${(pod.description || '').length > 220 ? '…' : ''}</p>
+        <a href="${url}" class="h-btn green"><i class="bi bi-play-circle"></i> ${verb}</a>
+      </div>
     </div>`;
+}
+
+function episodeMini(pod) {
+  return `
+    <a href="/podcast.html?slug=${encodeURIComponent(pod.slug)}" class="h-ep-mini" data-r>
+      <div class="thumb"><img src="${escapeHtml(pod.thumbnail_url || PLACEHOLDER_WIDE)}" alt="" loading="lazy" onerror="thumbFallback(this)" onload="thumbCheck(this)"></div>
+      <h3>${escapeHtml(pod.title)}</h3>
+    </a>`;
 }
 
 (async function loadHome() {
@@ -275,20 +296,25 @@ function podcastCard(pod) {
       ? books.map(bookCard).join('')
       : '<div class="empty-state">No books published yet.</div>';
   } catch (e) { document.getElementById('home-books').innerHTML = '<div class="empty-state">Could not load books.</div>'; }
+  observeReveals(document.getElementById('home-books'));
 
   try {
     const { posts } = await api('/posts' + qs({ pageSize: 3 }), { auth: false });
     document.getElementById('home-posts').innerHTML = posts.length
-      ? posts.map(postRow).join('')
+      ? posts.map(postCard).join('')
       : '<div class="empty-state">No resources published yet.</div>';
   } catch (e) { document.getElementById('home-posts').innerHTML = '<div class="empty-state">Could not load resources.</div>'; }
+  observeReveals(document.getElementById('home-posts'));
 
   try {
     const { podcasts } = await api('/podcasts' + qs({ pageSize: 3 }), { auth: false });
-    document.getElementById('home-podcasts').innerHTML = podcasts.length
-      ? podcasts.map(podcastCard).join('')
-      : '<div class="empty-state">No episodes published yet.</div>';
-  } catch (e) { document.getElementById('home-podcasts').innerHTML = '<div class="empty-state">Could not load podcasts.</div>'; }
+    if (podcasts.length) {
+      const [lead, ...rest] = podcasts;
+      document.getElementById('home-episodes').innerHTML = episodeLead(lead) + (rest.length ? `<div class="h-ep-more">${rest.map(episodeMini).join('')}</div>` : '');
+      document.getElementById('home-episode-section').hidden = false;
+      observeReveals(document.getElementById('home-episodes'));
+    }
+  } catch (e) { /* section stays hidden */ }
 })();
 
 initHomeEvents();

@@ -4,7 +4,7 @@
    <footer id="site-footer"></footer> placeholders; this fills
    them in so the nav and footer only need to be maintained in one place.
    Set window.ACTIVE_NAV before this script runs to highlight the
-   current section. Keys: about, team, programmes, academy, impact, gallery,
+   current section. Keys: about, team, programmes, rise, horizons, academy, heart, impact, gallery,
    resources, articles, podcasts, events, shop, partner, contact.
    ============================================================ */
 
@@ -56,9 +56,12 @@ function renderHeader() {
         ${group('About', ['about', 'team'],
           link('/about.html', 'About Us', 'about') +
           link('/team.html', 'Our Team', 'team'))}
-        ${group('Programmes', ['programmes', 'academy'],
-          link('/programmes.html', 'Our Programmes', 'programmes') +
-          link('/academy.html', 'Peace and Leadership Academy', 'academy'))}
+        ${group('Programmes', ['programmes', 'rise', 'horizons', 'academy', 'heart'],
+          link('/programmes.html', 'All Programmes', 'programmes') +
+          link('/rise-and-flourish.html', 'Rise &amp; Flourish', 'rise') +
+          link('/new-horizons-101.html', 'New Horizons 101', 'horizons') +
+          link('/academy.html', 'Peace &amp; Leadership Academy', 'academy') +
+          link('/heart-program.html', 'The HEART Program', 'heart'))}
         ${group('Impact', ['impact', 'gallery'],
           link('/impact.html', 'Impact &amp; Stories', 'impact') +
           link('/gallery.html', 'Gallery', 'gallery'))}
@@ -125,7 +128,7 @@ function renderFooter() {
   host.innerHTML = `
     <div class="container-folio">
       <div class="row gy-4">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-lg-3">
           <div class="brand-mark" style="color:#fff; font-size:1.2rem; margin-bottom:1rem;">
             <img src="/assets/images/logo-flourishhub.jpeg" alt="FlourishHub logo" class="brand-logo-img" style="filter:none;">
             <span class="brand-text">FlourishHub<small>The Centre for Human Flourishing</small></span>
@@ -133,17 +136,25 @@ function renderFooter() {
           <p style="color:#b4b5bd; font-size:0.9rem; max-width:34ch;">Catalysing human flourishing. Unlocking potential. Transforming lives. We equip people to grow with purpose, lead with integrity, build peace and create meaningful impact.</p>
           ${social ? `<div class="foot-social">${social}</div>` : ''}
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md">
           <h5>About</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/about.html">About Us</a>
             <a href="/team.html">Our Team</a>
-            <a href="/programmes.html">Our Programmes</a>
-            <a href="/academy.html">Peace and Leadership Academy</a>
             <a href="/impact.html">Impact &amp; Stories</a>
           </div>
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md">
+          <h5>Programmes</h5>
+          <div class="d-flex flex-column gap-2">
+            <a href="/programmes.html">All Programmes</a>
+            <a href="/rise-and-flourish.html">Rise &amp; Flourish</a>
+            <a href="/new-horizons-101.html">New Horizons 101</a>
+            <a href="/academy.html">Peace &amp; Leadership Academy</a>
+            <a href="/heart-program.html">The HEART Program</a>
+          </div>
+        </div>
+        <div class="col-6 col-md">
           <h5>Get involved</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/partner.html">Partner With Us</a>
@@ -154,7 +165,7 @@ function renderFooter() {
             <a href="/contact.html">Contact</a>
           </div>
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md">
           <h5>Shop</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/shop.html">Books</a>
@@ -163,7 +174,7 @@ function renderFooter() {
             <a href="/cart.html">My bag</a>
           </div>
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md">
           <h5>Contact</h5>
           <div class="d-flex flex-column gap-2 foot-contact">
             ${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : ''}

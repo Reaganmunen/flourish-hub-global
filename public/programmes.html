@@ -123,11 +123,11 @@
 
 <section class="pg-sec tint">
   <div class="pg-wrap pg-book">
-    <div data-rv><img src="/assets/images/book-cover-rise-and-flourish.jpeg" alt="Cover of Rise and Flourish by Jackylene Wegoki" width="1024" height="1024" loading="lazy"></div>
+    <div data-rv><img id="pg-book-img" src="/assets/images/book-cover-rise-and-flourish.jpeg" alt="Cover of Rise and Flourish by Jackylene Wegoki" loading="lazy"></div>
     <div data-rv="1">
       <h2>Keep growing after the programme.</h2>
       <p>Rise &amp; Flourish graduates are welcomed into an alumni circle with ongoing access to masterclasses, seminars, retreats and getaways, and books. The book that gave the programme its name, <em>Rise and Flourish: From Survival to a Life of Abundance and Impact</em>, is available in the shop.</p>
-      <div class="pg-actions"><a class="pg-btn pg-btn-outline" href="/shop.html">Visit the shop <i class="bi bi-arrow-right"></i></a></div>
+      <div class="pg-actions"><a class="pg-btn pg-btn-outline" id="pg-book-link" href="/shop.html">Visit the shop <i class="bi bi-arrow-right"></i></a></div>
     </div>
   </div>
 </section>
@@ -153,6 +153,22 @@
 <script src="/assets/js/cart.js"></script>
 <script>window.ACTIVE_NAV = 'programmes';</script>
 <script src="/assets/js/main.js"></script>
+<script>
+// Use the cover that the shop shows for this book (set in the admin), falling back to the bundled image.
+(async function () {
+  try {
+    const { books } = await api('/books?pageSize=50', { auth: false });
+    const book = (books || []).find(function (b) { return /rise\s*(and|&)\s*flourish/i.test(b.title || ''); });
+    if (!book) return;
+    if (book.cover_url) {
+      const img = document.getElementById('pg-book-img');
+      img.src = book.cover_url;
+      img.alt = 'Cover of ' + book.title;
+    }
+    if (book.slug) document.getElementById('pg-book-link').href = '/book.html?slug=' + encodeURIComponent(book.slug);
+  } catch (e) { /* keep the bundled image and the shop link */ }
+})();
+</script>
 <script src="/assets/js/programmes.js" defer></script>
 <script src="/assets/js/motion.js" defer></script>
 </body>

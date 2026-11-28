@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newsletters | FlourishHub Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/assets/css/style.css" rel="stylesheet">
+<style>
+  .nl-preview { width:100%; height:640px; border:1px solid var(--border); border-radius:6px; background:#fff; }
+  .nl-grid label { font-size:.8rem; font-weight:600; margin:.7rem 0 .25rem; display:block; }
+  .nl-grid textarea, .nl-grid input, .nl-grid select { width:100%; }
+  .nl-status-draft { background:#eef0f4; color:#3b4252; }
+  .nl-status-scheduled, .nl-status-sending { background:#fff4d6; color:#8a5a00; }
+  .nl-status-sent { background:#dcf5e5; color:#17693a; }
+  .nl-status-failed { background:#fde2e2; color:#a11d1d; }
+  .nl-status-skipped { background:#f0f0f0; color:#777; }
+  .nl-row { cursor:pointer; }
+  .nl-warn { background:#fff4d6; border:1px solid #f0d78a; border-radius:6px; padding:.7rem 1rem; font-size:.88rem; margin-bottom:1rem; }
+</style>
+</head>
+<body>
+<div class="admin-shell">
+  <aside id="admin-sidebar"></aside>
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 style="font-size:1.7rem; margin-bottom:0.2rem;">Newsletters</h1>
+        <p class="text-muted-folio" style="margin:0;">Written for you from your latest articles, episodes, events and books. Sent through Brevo.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn-folio btn-folio-outline btn-folio-sm" id="btn-gen-digest"><i class="bi bi-stars"></i> Create a digest now</button>
+        <button class="btn-folio btn-folio-outline btn-folio-sm" id="btn-gen-event"><i class="bi bi-calendar-event"></i> Spotlight an event</button>
+      </div>
+    </div>
+
+    <div id="warnings"></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="sub-active">-</div><div class="lbl">Subscribers</div><div class="sub" id="sub-notsynced"></div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="sub-unsub">-</div><div class="lbl">Unsubscribed</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="sub-bounced">-</div><div class="lbl">Bounced / complaints</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="num" id="issues-count">-</div><div class="lbl">Issues</div></div></div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <h3 style="margin-bottom:.8rem;">Issues</h3>
+        <table class="table-folio">
+          <thead><tr><th>Subject</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="issues-body"><tr><td colspan="3" class="text-muted-folio py-3">Loading…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="col-lg-5">
+        <h3 style="margin-bottom:.8rem;">Automation</h3>
+        <div class="panel nl-grid" id="settings-panel">
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="s-enabled"><label class="form-check-label" for="s-enabled" style="margin:0;">Create newsletters automatically</label></div>
+          <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="s-autosend"><label class="form-check-label" for="s-autosend" style="margin:0;">Send without asking me first</label></div>
+          <div class="text-muted-folio" style="font-size:.8rem;margin-top:.3rem;">Off = I get an email with a draft to approve. On = it goes straight to subscribers.</div>
+          <div class="row g-2">
+            <div class="col-6"><label>How often</label><select id="s-cadence"><option value="weekly">Every week</option><option value="biweekly">Every two weeks</option><option value="monthly">Every month</option></select></div>
+            <div class="col-6" id="wrap-weekday"><label>On</label><select id="s-weekday"></select></div>
+            <div class="col-6 d-none" id="wrap-dom"><label>Day of month</label><input type="number" id="s-dom" min="1" max="28"></div>
+            <div class="col-6"><label>At (hour, 0-23)</label><input type="number" id="s-hour" min="0" max="23"></div>
+            <div class="col-12"><label>Time zone</label><input type="text" id="s-tz" placeholder="Africa/Nairobi"></div>
+          </div>
+          <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" id="s-spot"><label class="form-check-label" for="s-spot" style="margin:0;">Announce each event a few days before it starts</label></div>
+          <div class="row g-2"><div class="col-6"><label>Days before</label><input type="number" id="s-spotdays" min="1" max="30"></div></div>
+          <button class="btn-folio btn-folio-block mt-3" id="btn-save-settings">Save automation settings</button>
+        </div>
+
+        <h3 style="margin:1.6rem 0 .8rem;">Subscribers</h3>
+        <div class="panel">
+          <p style="font-size:.9rem;">Sign-ups from the website go to your Brevo list automatically. Use this once to bring in everyone who subscribed before this was set up.</p>
+          <button class="btn-folio btn-folio-outline btn-folio-sm" id="btn-backfill"><i class="bi bi-cloud-arrow-up"></i> Sync existing sign-ups to Brevo</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="detail" class="mt-5 d-none">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 style="margin:0;" id="detail-title">Issue</h3>
+        <div class="d-flex gap-2 flex-wrap" id="detail-actions"></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-5 nl-grid" id="detail-form"></div>
+        <div class="col-lg-7"><iframe id="preview" class="nl-preview" title="Newsletter preview"></iframe></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>window.ACTIVE_ADMIN_NAV = 'newsletters';</script>
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let ME = null, CURRENT = null;
+const $ = (id) => document.getElementById(id);
+const fmtDate = (d) => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+const isOwner = () => ME && ME.role === 'owner';
+
+function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.l = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Working…'; } else { btn.disabled = false; btn.innerHTML = btn.dataset.l || btn.innerHTML; } }
+
+async function loadAll() {
+  try {
+    const r = await api('/newsletters/manage', { admin: true });
+    $('sub-active').textContent = r.subscribers.subscribed;
+    $('sub-notsynced').textContent = r.subscribers.notSynced ? r.subscribers.notSynced + ' not in Brevo yet' : '';
+    $('sub-unsub').textContent = r.subscribers.unsubscribed;
+    $('sub-bounced').textContent = r.subscribers.bounced + r.subscribers.complained;
+    $('issues-count').textContent = r.newsletters.length;
+    const warn = [];
+    if (!r.brevoConfigured) warn.push('Brevo is not connected yet (set <code>BREVO_API_KEY</code>, <code>BREVO_LIST_ID</code> and <code>BREVO_SENDER_EMAIL</code>). You can still create drafts, but nothing can be sent.');
+    if (!r.aiConfigured) warn.push('No AI key is set (<code>GEMINI_API_KEY</code>), so newsletters use plain standard wording instead of creative writing.');
+    $('warnings').innerHTML = warn.map((w) => `<div class="nl-warn"><i class="bi bi-exclamation-triangle"></i> ${w}</div>`).join('');
+    fillSettings(r.settings);
+    renderIssues(r.newsletters);
+  } catch (e) { toast(e.message || 'Could not load newsletters', false); }
+}
+
+function renderIssues(list) {
+  $('issues-body').innerHTML = list.length ? list.map((n) => `
+    <tr class="nl-row" onclick="openIssue(${n.id})">
+      <td><strong>${escapeHtml(n.subject || (n.status === 'skipped' ? '(skipped: ' + (n.error || 'nothing new') + ')' : '(untitled)'))}</strong>
+          <div class="text-muted-folio" style="font-size:.8rem;">${n.kind === 'event_spotlight' ? 'Event spotlight' : 'Digest'}${n.edition_number ? ' · #' + n.edition_number : ''}</div></td>
+      <td><span class="status-pill nl-status-${n.status}">${n.status}</span></td>
+      <td class="text-muted-folio" style="white-space:nowrap;">${fmtDate(n.sent_at || n.scheduled_at || n.created_at)}</td>
+    </tr>`).join('') : '<tr><td colspan="3" class="text-muted-folio py-3">Nothing yet. Click “Create a digest now” to see what a newsletter looks like.</td></tr>';
+}
+
+// ---- settings ----
+$('s-weekday').innerHTML = DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+function syncCadenceUi() { const m = $('s-cadence').value === 'monthly'; $('wrap-weekday').classList.toggle('d-none', m); $('wrap-dom').classList.toggle('d-none', !m); }
+$('s-cadence').addEventListener('change', syncCadenceUi);
+function fillSettings(s) {
+  $('s-enabled').checked = s.enabled; $('s-autosend').checked = s.autoSend; $('s-cadence').value = s.cadence;
+  $('s-weekday').value = s.weekday; $('s-dom').value = s.dayOfMonth; $('s-hour').value = s.hour; $('s-tz').value = s.timezone;
+  $('s-spot').checked = s.eventSpotlight; $('s-spotdays').value = s.spotlightDaysAhead; syncCadenceUi();
+  document.querySelectorAll('#settings-panel input, #settings-panel select, #btn-save-settings').forEach((el) => { el.disabled = !isOwner(); });
+}
+$('btn-save-settings').addEventListener('click', async (e) => {
+  if (!isOwner()) return;
+  if ($('s-autosend').checked && !$('s-autosend').dataset.ok && !confirm('Newsletters will go to ALL subscribers without you checking them first. Continue?')) return;
+  busy(e.currentTarget, true, 'Saving…');
+  try {
+    await api('/newsletters/settings', { method: 'PUT', admin: true, body: {
+      enabled: $('s-enabled').checked, autoSend: $('s-autosend').checked, cadence: $('s-cadence').value,
+      weekday: $('s-weekday').value, dayOfMonth: $('s-dom').value, hour: $('s-hour').value, timezone: $('s-tz').value.trim(),
+      eventSpotlight: $('s-spot').checked, spotlightDaysAhead: $('s-spotdays').value,
+    } });
+    toast('Automation settings saved');
+  } catch (err) { toast(err.message || 'Could not save', false); }
+  busy(e.currentTarget, false);
+});
+
+// ---- create ----
+$('btn-gen-digest').addEventListener('click', async (e) => {
+  const days = prompt('Include everything published in the last how many days?', '14');
+  if (!days) return;
+  busy(e.currentTarget, true, 'Writing…');
+  try { const { newsletter } = await api('/newsletters/generate', { method: 'POST', admin: true, body: { kind: 'digest', sinceDays: Number(days) } }); toast('Draft created'); await loadAll(); openIssue(newsletter.id); }
+  catch (err) { toast(err.message || 'Could not create the draft', false); }
+  busy(e.currentTarget, false);
+});
+$('btn-gen-event').addEventListener('click', async (e) => {
+  busy(e.currentTarget, true, 'Loading…');
+  try {
+    const { events } = await api('/events/manage' + qs({ tab: 'upcoming', pageSize: 50 }), { admin: true });
+    const live = events.filter((ev) => ev.status === 'published');
+    if (!live.length) { toast('No published upcoming events to spotlight.', false); return; }
+    const pick = prompt('Which one? Type its number:\n\n' + live.map((ev, i) => `${i + 1}. ${ev.title}`).join('\n'), '1');
+    const ev = live[Number(pick) - 1];
+    if (!ev) return;
+    busy(e.currentTarget, true, 'Writing…');
+    const { newsletter } = await api('/newsletters/generate', { method: 'POST', admin: true, body: { kind: 'event_spotlight', eventId: ev.id } });
+    toast('Draft created'); await loadAll(); openIssue(newsletter.id);
+  } catch (err) { toast(err.message || 'Could not create the draft', false); }
+  busy(e.currentTarget, false);
+});
+
+// ---- backfill ----
+$('btn-backfill').addEventListener('click', async (e) => {
+  if (!isOwner()) { toast('Only the owner can do this.', false); return; }
+  busy(e.currentTarget, true, 'Syncing…');
+  try { const r = await api('/newsletters/subscribers/backfill', { method: 'POST', admin: true }); toast(`Found ${r.foundInEnquiries} earlier sign-ups; sent ${r.pushedToBrevo} to Brevo.`); loadAll(); }
+  catch (err) { toast(err.message || 'Could not sync', false); }
+  busy(e.currentTarget, false);
+});
+
+// ---- one issue ----
+function previewHtml(html) {
+  return String(html || '').replace(/\{\{\s*unsubscribe\s*\}\}/g, '#').replace(/\{\{\s*mirror\s*\}\}/g, '#')
+    .replace(/\{\{\s*contact\.FIRSTNAME[^}]*\}\}/g, 'friend');
+}
+
+async function openIssue(id) {
+  try {
+    const { newsletter: n } = await api('/newsletters/manage/' + id, { admin: true });
+    CURRENT = n;
+    $('detail').classList.remove('d-none');
+    $('detail-title').textContent = `${n.kind === 'event_spotlight' ? 'Event spotlight' : 'Digest'}${n.edition_number ? ' #' + n.edition_number : ''} · ${n.status}`;
+    $('preview').srcdoc = previewHtml(n.html);
+    const editable = ['draft', 'failed'].includes(n.status);
+    const c = n.copy || {};
+    const stats = n.stats ? `<div class="panel mb-3" style="font-size:.88rem;"><strong>Results</strong><br>Sent ${n.stats.sent} · Delivered ${n.stats.delivered} · Opened ${n.stats.uniqueViews} · Clicked ${n.stats.uniqueClicks} · Unsubscribed ${n.stats.unsubscriptions} · Bounced ${n.stats.hardBounces + n.stats.softBounces}</div>` : '';
+    $('detail-form').innerHTML = `
+      ${n.error ? `<div class="nl-warn">${escapeHtml(n.error)}</div>` : ''}${stats}
+      ${n.scheduled_at && n.status === 'scheduled' ? `<div class="nl-warn">Scheduled for ${fmtDate(n.scheduled_at)}</div>` : ''}
+      <label>Subject</label><input id="f-subject" value="${escapeHtml(n.subject || '')}" ${editable ? '' : 'disabled'}>
+      <label>Inbox preview line</label><input id="f-pre" value="${escapeHtml(n.preheader || '')}" ${editable ? '' : 'disabled'}>
+      <label>Edition name</label><input id="f-name" value="${escapeHtml(c.edition_name || '')}" ${editable ? '' : 'disabled'}>
+      <label>Opening note (blank line between paragraphs)</label><textarea id="f-open" rows="5" ${editable ? '' : 'disabled'}>${escapeHtml((c.opening || []).join('\n\n'))}</textarea>
+      <label>Reflection question</label><textarea id="f-refl" rows="2" ${editable ? '' : 'disabled'}>${escapeHtml(c.reflection || '')}</textarea>
+      <label>One small thing to try</label><textarea id="f-prac" rows="2" ${editable ? '' : 'disabled'}>${escapeHtml(c.micro_practice || '')}</textarea>
+      <label>Closing line</label><input id="f-close" value="${escapeHtml(c.closing || '')}" ${editable ? '' : 'disabled'}>
+      ${c.ai === false ? '<div class="text-muted-folio mt-2" style="font-size:.8rem;">Standard wording (no AI key set).</div>' : ''}`;
+    const btn = (cls, idn, icon, label) => `<button class="btn-folio ${cls} btn-folio-sm" id="${idn}"><i class="bi ${icon}"></i> ${label}</button>`;
+    $('detail-actions').innerHTML = editable
+      ? btn('btn-folio-outline', 'a-save', 'bi-save', 'Save changes') + btn('btn-folio-outline', 'a-regen', 'bi-arrow-repeat', 'Rewrite with AI') + btn('btn-folio-outline', 'a-test', 'bi-send', 'Send me a test')
+        + (isOwner() ? btn('', 'a-send', 'bi-rocket-takeoff', 'Send to subscribers') + btn('btn-folio-outline', 'a-sched', 'bi-clock', 'Schedule') + btn('btn-folio-ghost', 'a-del', 'bi-trash', 'Delete') : '')
+      : (n.brevo_campaign_id ? btn('btn-folio-outline', 'a-stats', 'bi-graph-up', 'Refresh results') : '') + (isOwner() && ['skipped'].includes(n.status) ? btn('btn-folio-ghost', 'a-del', 'bi-trash', 'Delete') : '');
+    bindActions(n);
+    $('detail').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { toast(e.message || 'Could not open that newsletter', false); }
+}
+
+function bindActions(n) {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', async () => { busy(el, true); try { await fn(el); } catch (err) { toast(err.message || 'Something went wrong', false); } busy(el, false); }); };
+  const collect = () => ({ subject: $('f-subject').value, preheader: $('f-pre').value, edition_name: $('f-name').value, opening: $('f-open').value, reflection: $('f-refl').value, micro_practice: $('f-prac').value, closing: $('f-close').value });
+  const save = async () => { await api('/newsletters/manage/' + n.id, { method: 'PUT', admin: true, body: collect() }); };
+
+  on('a-save', async () => { await save(); toast('Saved'); openIssue(n.id); loadAll(); });
+  on('a-regen', async () => { if (!confirm('Replace the wording with a fresh AI version? Your edits will be lost.')) return; await api(`/newsletters/manage/${n.id}/regenerate`, { method: 'POST', admin: true }); toast('Rewritten'); openIssue(n.id); loadAll(); });
+  on('a-test', async () => {
+    const email = prompt('Send a test to which email?', (ME && ME.email) || ''); if (!email) return;
+    await save(); await api(`/newsletters/manage/${n.id}/test`, { method: 'POST', admin: true, body: { email } }); toast('Test sent to ' + email);
+  });
+  on('a-send', async () => {
+    if (!confirm('Send this to ALL subscribers now? This cannot be undone.')) return;
+    await save(); await api(`/newsletters/manage/${n.id}/send`, { method: 'POST', admin: true, body: {} }); toast('Sent'); openIssue(n.id); loadAll();
+  });
+  on('a-sched', async () => {
+    const when = prompt('When should it go out? Use your local time, like 2026-12-04 09:00'); if (!when) return;
+    const d = new Date(when.replace(' ', 'T')); if (Number.isNaN(d.getTime())) { toast('That date was not understood.', false); return; }
+    await save(); await api(`/newsletters/manage/${n.id}/send`, { method: 'POST', admin: true, body: { scheduledAt: d.toISOString() } }); toast('Scheduled'); openIssue(n.id); loadAll();
+  });
+  on('a-del', async () => { if (!confirm('Delete this newsletter?')) return; await api('/newsletters/manage/' + n.id, { method: 'DELETE', admin: true }); $('detail').classList.add('d-none'); toast('Deleted'); loadAll(); });
+  on('a-stats', async () => { await api(`/newsletters/manage/${n.id}/stats`, { admin: true }); openIssue(n.id); loadAll(); });
+}
+
+(async function () { ME = await initAdminPage(); if (ME) loadAll(); })();
+</script>
+</body>
+</html>

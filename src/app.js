@@ -54,4 +54,10 @@ app.use(express.static(path.join(PROJECT_ROOT, 'public')));
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 app.use(errorHandler);
 
+// Newsletter automation (weekly/monthly digest + event spotlights). Switch the timer off with
+// NEWSLETTER_SCHEDULER=off, e.g. when an external cron calls /api/newsletters/cron instead.
+if (process.env.NEWSLETTER_SCHEDULER !== 'off' && process.env.NODE_ENV !== 'test') {
+  require('./services/newsletterScheduler').start();
+}
+
 module.exports = app;

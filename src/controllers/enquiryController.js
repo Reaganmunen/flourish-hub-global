@@ -1,6 +1,7 @@
 // src/controllers/enquiryController.js
 const enquiryModel = require('../models/enquiryModel');
 const { notifyNewEnquiry, sendEnquiryAutoReply } = require('../utils/mailer');
+const newsletterService = require('../services/newsletterService');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOURCES = ['contact', 'partner', 'newsletter'];
@@ -35,6 +36,8 @@ async function submit(req, res) {
     topic: clip(req.body.topic, 120),
     consent: source === 'newsletter' ? true : !!req.body.consent,
   });
+  // Newsletter sign-ups also go on the Brevo list (fire and forget; a Brevo problem never breaks the form).
+  if (source === 'newsletter') newsletterService.subscribe({ email, name, source: 'website' }).catch((e) => console.error('Newsletter subscribe failed:', e.message));
   notifyNewEnquiry(enquiry); // fire and forget
   sendEnquiryAutoReply(enquiry);
   res.status(201).json({ message: 'Thank you' });

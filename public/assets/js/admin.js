@@ -42,6 +42,7 @@ function renderAdminSidebar(admin) {
     ${item('/admin/dashboard.html', 'bi-grid', 'Dashboard', 'dashboard')}
     <div class="side-label">Promote</div>
     ${item('/admin/events.html', 'bi-calendar-event', 'Events &amp; campaigns', 'events')}
+    ${item('/admin/newsletters.html', 'bi-envelope-paper-heart', 'Newsletters', 'newsletters')}
     <div class="side-label">Catalog</div>
     ${item('/admin/books.html', 'bi-journal-bookmark', 'Books', 'books')}
     ${item('/admin/posts.html', 'bi-file-earmark-text', 'Articles', 'posts')}

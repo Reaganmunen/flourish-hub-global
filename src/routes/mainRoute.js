@@ -23,6 +23,7 @@ router.use('/taxonomy', require('./taxonomyRoutes'));
 router.use('/gallery', require('./galleryRoutes'));
 router.use('/events', require('./eventRoutes'));
 router.use('/contact', require('./contactRoutes'));
+router.use('/newsletters', require('./newsletterRoutes'));
 router.use('/files', require('./fileRoutes'));
 
 // Public settings the storefront needs (no secrets).

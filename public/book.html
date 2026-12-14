@@ -39,7 +39,7 @@ function bookCardMini(book) {
     <a href="/book.html?slug=${encodeURIComponent(book.slug)}" class="book-card">
       <div class="cover-wrap"><img src="${escapeHtml(book.cover_url || PLACEHOLDER_COVER)}" alt="${escapeHtml(book.title)}"></div>
       <h3>${escapeHtml(book.title)}</h3>
-      <div class="by-line">${escapeHtml(book.book_author_name || '')}</div>
+      <div class="by-line">FlourishHub… nourishing to flourish.</div>
       <div class="price">${bookPriceLabel(book)}</div>
     </a>`;
 }
@@ -69,7 +69,7 @@ async function load() {
           </div>
           <h1>${escapeHtml(book.title)}</h1>
           ${book.subtitle ? `<p class="text-muted-folio fs-5" style="margin-top:-0.6rem;">${escapeHtml(book.subtitle)}</p>` : ''}
-          <p class="text-muted-folio">by <strong style="color:var(--ink);">${escapeHtml(book.book_author_name || 'Unknown')}</strong></p>
+          <p class="text-muted-folio"><em>FlourishHub… nourishing to flourish.</em></p>
           ${editions.length > 1 ? `
             <div class="d-flex gap-2 flex-wrap my-3" id="edition-picker" role="radiogroup" aria-label="Choose an edition">
               ${editions.map((e) => `

@@ -64,7 +64,7 @@ function bookCard(book) {
         ${book.is_digital && !book.is_physical ? '<span class="badge-folio soft">Digital</span>' : (book.is_digital && book.is_physical ? '<span class="badge-folio soft">Print + digital</span>' : '')}
       </div>
       <h3>${escapeHtml(book.title)}</h3>
-      <div class="by-line">${escapeHtml(book.book_author_name || '')}</div>
+      <div class="by-line">FlourishHub… nourishing to flourish.</div>
       <div class="price">${bookPriceLabel(book)}</div>
     </a>`;
 }

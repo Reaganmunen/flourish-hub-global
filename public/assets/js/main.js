@@ -134,6 +134,7 @@ function renderFooter() {
             <span class="brand-text">FlourishHub<small>The Centre for Human Flourishing</small></span>
           </div>
           <p style="color:#b4b5bd; font-size:0.9rem; max-width:34ch;">Catalysing human flourishing. Unlocking potential. Transforming lives. We equip people to grow with purpose, lead with integrity, build peace and create meaningful impact.</p>
+          <p style="color:#fff; font-style:italic; font-size:0.95rem;">FlourishHub… nourishing to flourish.</p>
           ${social ? `<div class="foot-social">${social}</div>` : ''}
         </div>
         <div class="col-6 col-md">

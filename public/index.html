@@ -20,7 +20,7 @@
 <section class="h-hero">
   <div class="h-wrap h-hero-grid">
     <div data-r="left">
-      <h1 class="home-h1">Grow. Lead. Build&nbsp;peace.</h1>
+      <h1 class="home-h1">Coaching &amp; Training, Speaking &amp; Mentoring, Counselling and Consulting</h1>
       <p class="h-sub">FlourishHub is The Centre for Human Flourishing. We run coaching, mentorship, peace and leadership programmes for individuals, schools, communities and organizations. We also offer counselling services by qualified counsellors.</p>
       <div class="h-hero-cta">
         <a href="/programmes.html" class="h-btn white">Explore our programmes <i class="bi bi-arrow-right"></i></a>
@@ -147,20 +147,6 @@
   </div>
 </section>
 
-<!-- GALLERY -->
-<section class="h-section">
-  <div class="h-wrap">
-    <div class="h-head" data-r>
-      <h2>Moments from the field</h2>
-      <div class="h-gal-ctrl">
-        <a href="/gallery.html" class="h-link" style="margin-right:.8rem;">Open the gallery <i class="bi bi-arrow-right"></i></a>
-        <button class="h-circ" id="g-prev" aria-label="Previous"><i class="bi bi-arrow-left"></i></button>
-        <button class="h-circ" id="g-next" aria-label="Next"><i class="bi bi-arrow-right"></i></button>
-      </div>
-    </div>
-    <div class="h-gallery" id="gallery"><div class="empty-state" style="width:100%;">Loading...</div></div>
-  </div>
-</section>
 
 <!-- CLOSING CALL -->
 <section class="h-close">
@@ -209,38 +195,6 @@ observeReveals();
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
   update();
 })();
-
-function galleryItem(x) {
-  const label = x.title || x.caption || x.album || '';
-  const media = x.file_type === 'video'
-    ? `<video src="${escapeHtml(x.file_url)}" muted preload="metadata" playsinline></video>`
-    : `<img src="${escapeHtml(x.file_url)}" alt="${escapeHtml(x.alt_text || label || 'FlourishHub gallery photo')}" loading="lazy">`;
-  return `<figure class="h-gal-item" data-r><a href="/gallery.html" >${media}</a>${label ? `<figcaption>${escapeHtml(label)}</figcaption>` : ''}</figure>`;
-}
-
-(async function loadGallery() {
-  const g = document.getElementById('gallery');
-  let items = [];
-  try { ({ items } = await api('/gallery' + qs({ pageSize: 10 }), { auth: false })); } catch (_) {}
-  if (!items.length) {
-    g.outerHTML = '<div class="h-gal-empty">Photos and videos from our rallies, outreach events and partner activities will appear here.<br><a href="/gallery.html">Visit the gallery</a></div>';
-    document.getElementById('g-prev').style.display = 'none';
-    document.getElementById('g-next').style.display = 'none';
-    return;
-  }
-  g.innerHTML = items.map(galleryItem).join('');
-  observeReveals(g);
-  const step = () => g.clientWidth * 0.6;
-  document.getElementById('g-prev').onclick = () => g.scrollBy({ left: -step(), behavior: 'smooth' });
-  document.getElementById('g-next').onclick = () => g.scrollBy({ left: step(), behavior: 'smooth' });
-  let down = false, sx = 0, sl = 0, hover = false;
-  g.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; sx = e.clientX; sl = g.scrollLeft; g.style.scrollSnapType = 'none'; g.classList.add('drag'); });
-  addEventListener('pointerup', () => { if (!down) return; down = false; g.style.scrollSnapType = ''; g.classList.remove('drag'); });
-  g.addEventListener('pointermove', (e) => { if (down) g.scrollLeft = sl - (e.clientX - sx); });
-  g.addEventListener('mouseenter', () => hover = true); g.addEventListener('mouseleave', () => hover = false);
-  setInterval(() => { if (hover || down || document.hidden) return; g.scrollLeft + g.clientWidth >= g.scrollWidth - 8 ? g.scrollTo({ left: 0, behavior: 'smooth' }) : g.scrollBy({ left: step(), behavior: 'smooth' }); }, 5000);
-})();
-
 
 function bookCard(book) {
   const cover = book.cover_url || PLACEHOLDER_COVER;

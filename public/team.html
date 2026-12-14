@@ -73,13 +73,19 @@ const TEAM = [
   },
   {
     name: 'Dr. Stanley S.K. Kamau',
-    role: 'Director',
     photo: '/assets/images/team/stanley-kamau.jpg',
     bio: [
       'Dr. Stanley S.K. Kamau is a sought-after speaker, trainer, and facilitator with a passion for education leadership, personal growth, and life transformation. He is committed to equipping educators, institutional leaders, professionals, and individuals with the knowledge, skills, and inspiration needed to lead effectively, overcome life\u2019s challenges, and achieve their full potential.',
       'Through his engagements in education leadership and life issues, Dr. Kamau seeks to inspire positive change, strengthen leadership capacity, promote personal development, and nurture a culture of excellence, integrity, and lifelong learning. His approach emphasizes practical leadership skills, responsible decision-making, self-awareness, resilience, and the importance of purpose-driven living.',
       'As a speaker and trainer, Dr. Kamau brings an engaging and motivational approach to learning, encouraging individuals and institutions to embrace change, unlock their potential, and make a meaningful difference in their communities.',
       'Dr. Stanley S.K. Kamau remains passionate about empowering people, strengthening educational leadership, and inspiring individuals to live purposeful, productive, and fulfilling lives.'
+    ]
+  },
+  {
+    name: 'Moses Kibe',
+    photo: '/assets/images/team/moses-kibe.jpg',
+    bio: [
+      'A community leader with leadership responsibilities at Ward and County levels, contributing to community development, civic engagement and social transformation. He believes in servant leadership and creating meaningful opportunities for positive change.'
     ]
   }
 ];
@@ -90,19 +96,13 @@ const PARTNERS = [
     blurb: 'A digital marketing technology company that helps businesses attract, engage, and convert customers through strategic digital marketing solutions. Opto Digital develops marketing strategies based on each business\u2019s objectives, industry, audience, and budget.',
     logo: '/assets/images/team/opto-digital.jpg',
     url: ''
-  },
-  {
-    name: 'Moses Kibe',
-    blurb: 'A community leader with leadership responsibilities at Ward and County levels, contributing to community development, civic engagement and social transformation. He believes in servant leadership and creating meaningful opportunities for positive change.',
-    logo: '/assets/images/team/moses-kibe.jpg',
-    url: ''
   }
 ];
 
 /* ---------------------------- rendering ---------------------------- */
 function personCard(p) {
   const photo = p.photo
-    ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}, ${escapeHtml(p.role)}" loading="lazy">`
+    ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" loading="lazy">`
     : '';
   const bio = (p.bio || []).map((t) => `<p>${escapeHtml(t)}</p>`).join('');
   const long = (p.bio || []).join(' ').length > 240;
@@ -115,7 +115,7 @@ function personCard(p) {
       <div class="team-photo">${photo}</div>
       <div class="team-body">
         <h3>${escapeHtml(p.name)}</h3>
-        <div class="team-role">${escapeHtml(p.role)}</div>
+        ${p.role ? `<div class="team-role">${escapeHtml(p.role)}</div>` : ''}
         ${p.affiliation ? `<div class="team-aff">${escapeHtml(p.affiliation)}</div>` : ''}
         ${p.tagline ? `<div class="team-tag">${escapeHtml(p.tagline)}</div>` : ''}
         ${bio ? `<div class="team-bio${long ? ' clamp' : ''}">${bio}</div>` : ''}

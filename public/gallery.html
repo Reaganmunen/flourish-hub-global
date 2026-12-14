@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gallery | FlourishHub</title>
-<meta name="description" content="Photos and videos from FlourishHub rallies, outreach events, workshops and partner activities.">
+<meta name="description" content="Photos and videos from FlourishHub outreach events, workshops and partner activities.">
 <link rel="icon" href="/assets/images/logo-flourishhub.jpeg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container-folio ph-inner">
     <div class="ph-kicker"><i class="bi bi-images"></i> Gallery</div>
     <h1>Our work in the field.</h1>
-    <p class="text-muted-folio">Moments from our rallies, outreach events, workshops and partner activities with women, NGOs, schools and communities.</p>
+    <p class="text-muted-folio">Moments from our outreach events, workshops and partner activities with women, NGOs, schools and communities.</p>
   </div>
 </section>
 
@@ -82,7 +82,7 @@ async function loadItems() {
     items = res.items;
     grid.innerHTML = items.length
       ? items.map(tile).join('')
-      : '<div class="gallery-empty" style="column-span:all;"><i class="bi bi-images"></i>Photos and videos from our rallies, outreach events and partner activities will be shared here soon.</div>';
+      : '<div class="gallery-empty" style="column-span:all;"><i class="bi bi-images"></i>Photos and videos from our outreach events and partner activities will be shared here soon.</div>';
     const pager = document.getElementById('gallery-pager');
     pager.innerHTML = '';
     if (state.page > 1 || items.length >= PAGE_SIZE) {

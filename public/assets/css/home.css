@@ -40,7 +40,7 @@
 /* ---------- hero ---------- */
 .h-hero { background: var(--h-green); color: #fff; padding: clamp(2.5rem, 6vw, 5rem) 0; overflow: hidden; }
 .h-hero-grid { display: grid; grid-template-columns: 1fr 1.08fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
-.h-hero h1.home-h1 { font-size: clamp(2.5rem, 6.4vw, 5rem) !important; line-height: 1.02; letter-spacing: -.015em; color: #fff; margin: 0 0 1.4rem; text-wrap: balance; }
+.h-hero h1.home-h1 { font-size: clamp(2rem, 4vw, 3.25rem) !important; line-height: 1.15; letter-spacing: -.015em; color: #fff; margin: 0 0 1.4rem; text-wrap: balance; }
 .h-hero .h-sub { font-size: clamp(1.1rem, 1.7vw, 1.3rem); line-height: 1.55; color: #fff; max-width: 34ch; margin: 0 0 2rem; }
 .h-hero-cta { display: flex; gap: .9rem; flex-wrap: wrap; }
 .h-hero-media { position: relative; border-radius: var(--h-radius); overflow: hidden; aspect-ratio: 4 / 3.2; background: var(--h-green-dark); }

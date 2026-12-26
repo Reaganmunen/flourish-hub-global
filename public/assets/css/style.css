@@ -1062,3 +1062,16 @@ h1, h2, h3, h4, h5, h6,
 .site-header .brand-text small { font-size: 0.68rem; }
 .site-header.scrolled .brand-logo-img { width: 50px; height: 50px; transition: width .35s var(--ease), height .35s var(--ease); }
 @media (max-width: 960px) { .site-header .brand-logo-img { width: 48px; height: 48px; } .site-header .brand-mark { font-size: 1.25rem; } }
+
+/* Divisions and African Garden Centre */
+.dv-wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.dv-garden{background:#173a2d;color:#fff;padding:4rem 0}
+.dv-garden h2{color:#fff;max-width:22ch}
+.dv-garden p{max-width:60ch;margin:0}
+.dv-begin{padding-top:4rem;padding-bottom:4rem}
+.dv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2rem;margin-top:2rem}
+.dv-grid.four{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.dv-card{display:block;color:inherit;text-decoration:none}
+.dv-card:hover h3{text-decoration:underline}
+.dv-card:focus-visible{outline:3px solid #c8a24a;outline-offset:4px}
+.dv-img{aspect-ratio:4/3;border-radius:6px;background:#e7efe9 center/cover no-repeat;margin-bottom:1rem}

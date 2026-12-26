@@ -56,18 +56,17 @@ function renderHeader() {
         ${group('About', ['about', 'team'],
           link('/about.html', 'About Us', 'about') +
           link('/team.html', 'Our Team', 'team'))}
+        ${group('Divisions', ['div-academy', 'div-research', 'div-restoration', 'div-media', 'impact', 'gallery', 'resources', 'articles', 'podcasts'],
+          link('/flourishing-academy.html', 'Flourishing Academy', 'div-academy') +
+          link('/research-publications.html', 'Research and Publications', 'div-research') +
+          link('/restoration-centre.html', 'Restoration Centre', 'div-restoration') +
+          link('/media-communications.html', 'Media and Communications', 'div-media'))}
         ${group('Programmes', ['programmes', 'rise', 'horizons', 'academy', 'heart'],
           link('/programmes.html', 'All Programmes', 'programmes') +
           link('/rise-and-flourish.html', 'Rise &amp; Flourish', 'rise') +
           link('/new-horizons-101.html', 'New Horizons 101', 'horizons') +
           link('/academy.html', 'Peace &amp; Leadership Academy', 'academy') +
           link('/heart-program.html', 'The HEART Program', 'heart'))}
-        ${group('Impact', ['impact', 'gallery'],
-          link('/impact.html', 'Impact &amp; Stories', 'impact') +
-          link('/gallery.html', 'Gallery', 'gallery'))}
-        ${group('Resources', ['resources', 'articles', 'podcasts'],
-          link('/articles.html', 'Articles and Guides', 'articles') +
-          link('/podcasts.html', 'Podcasts', 'podcasts'))}
         ${link('/events.html', 'Events', 'events')}
         ${link('/shop.html', 'Shop', 'shop')}
         ${link('/contact.html', 'Contact', 'contact')}
@@ -146,6 +145,15 @@ function renderFooter() {
           </div>
         </div>
         <div class="col-6 col-md">
+          <h5>Divisions</h5>
+          <div class="d-flex flex-column gap-2">
+            <a href="/flourishing-academy.html">Flourishing Academy</a>
+            <a href="/research-publications.html">Research and Publications</a>
+            <a href="/restoration-centre.html">Restoration Centre</a>
+            <a href="/media-communications.html">Media and Communications</a>
+          </div>
+        </div>
+        <div class="col-6 col-md">
           <h5>Programmes</h5>
           <div class="d-flex flex-column gap-2">
             <a href="/programmes.html">All Programmes</a>
@@ -186,7 +194,7 @@ function renderFooter() {
         </div>
       </div>
       <div class="foot-note d-flex justify-content-between flex-wrap gap-2">
-        <span>&copy; ${new Date().getFullYear()} FlourishHub. All rights reserved.</span>
+        <span>&copy; ${new Date().getFullYear()} FlourishHub. All rights reserved. Home of The African Garden Centre for Learning and Transformation.</span>
         <span class="foot-legal"><a href="/privacy.html">Privacy Notice</a><a href="/safeguarding.html">Safeguarding</a><a href="/admin/login.html">Staff login</a></span>
       </div>
     </div>`;
